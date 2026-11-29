@@ -2,6 +2,7 @@ package handlers_test
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -9,12 +10,15 @@ import (
 	"log"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/datapointchris/goapiauth"
 	"github.com/datapointchris/gobrowserlogin/postgresstore"
+	"github.com/jackc/pgx/v5/pgconn"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 	"github.com/stretchr/testify/require"
@@ -26,26 +30,28 @@ import (
 	"meso/api/handlers"
 )
 
-// sharedDatabaseURL points at the Postgres the whole package's tests run against.
-// It's provisioned once in TestMain — a throwaway testcontainers Postgres by
-// default, or TEST_DATABASE_URL when set (an escape hatch for a faster local
-// instance). Migrations plus the lookup vocabulary are applied once up front.
-var sharedDatabaseURL string
+// appDatabaseURL is the meso_app login every test's pool uses, as the server's
+// does, so a statement the role holds no grant for fails here rather than in
+// production. TestMain provisions it once: a throwaway testcontainers Postgres
+// by default, or TEST_DATABASE_URL when set, an escape hatch for a faster local
+// instance. The migrations and the lookup vocabulary go in up front as the
+// owner, from TEST_MIGRATION_DATABASE_URL, or TEST_DATABASE_URL where that is unset.
+var appDatabaseURL string
 
 func TestMain(m *testing.M) {
-	if url := os.Getenv("TEST_DATABASE_URL"); url != "" {
-		sharedDatabaseURL = url
-		mustPrepare(url)
+	if databaseURL := os.Getenv("TEST_DATABASE_URL"); databaseURL != "" {
+		appDatabaseURL = databaseURL
+		mustPrepare(cmp.Or(os.Getenv("TEST_MIGRATION_DATABASE_URL"), databaseURL), databaseURL)
 		os.Exit(m.Run())
 	}
 
 	ctx := context.Background()
-	container, url, err := startPostgresContainer(ctx)
+	container, ownerURL, appURL, err := startPostgresContainer(ctx)
 	if err != nil {
 		log.Fatalf("starting postgres container: %v", err)
 	}
-	sharedDatabaseURL = url
-	mustPrepare(url)
+	appDatabaseURL = appURL
+	mustPrepare(ownerURL, appURL)
 
 	code := m.Run()
 
@@ -56,20 +62,26 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-func mustPrepare(url string) {
-	if err := runMigrations(url); err != nil {
+func mustPrepare(ownerURL, appURL string) {
+	if err := runMigrations(ownerURL); err != nil {
 		log.Fatalf("migrating test database: %v", err)
 	}
-	if err := seedTestLookups(url); err != nil {
+	if err := seedTestLookups(ownerURL); err != nil {
 		log.Fatalf("seeding test lookups: %v", err)
+	}
+	if err := checkBrowserSessionTables(appURL); err != nil {
+		log.Fatalf("checking the browser session tables against gobrowserlogin: %v", err)
 	}
 }
 
-func startPostgresContainer(ctx context.Context) (*postgres.PostgresContainer, string, error) {
-	container, err := postgres.Run(ctx, "postgres:16-alpine",
+// startPostgresContainer starts Postgres as its superuser, which runs the dev
+// stack's role script, and returns the owner's and meso_app's logins.
+func startPostgresContainer(ctx context.Context) (container *postgres.PostgresContainer, ownerURL, appURL string, err error) {
+	container, err = postgres.Run(ctx, "postgres:16-alpine",
 		postgres.WithDatabase("meso_test"),
-		postgres.WithUsername("meso"),
-		postgres.WithPassword("meso"),
+		postgres.WithUsername("postgres"),
+		postgres.WithPassword("postgres"),
+		postgres.WithInitScripts(filepath.Join("..", "..", "postgres-init", "owner-and-app-roles.sql")),
 		testcontainers.WithWaitStrategy(
 			wait.ForLog("database system is ready to accept connections").
 				WithOccurrence(2).
@@ -77,20 +89,28 @@ func startPostgresContainer(ctx context.Context) (*postgres.PostgresContainer, s
 		),
 	)
 	if err != nil {
-		return nil, "", err
+		return nil, "", "", err
 	}
-	url, err := container.ConnectionString(ctx, "sslmode=disable")
+	superuserURL, err := container.ConnectionString(ctx, "sslmode=disable")
 	if err != nil {
 		_ = container.Terminate(ctx)
-		return nil, "", err
+		return nil, "", "", err
 	}
-	return container, url, nil
+	login, err := url.Parse(superuserURL)
+	if err != nil {
+		_ = container.Terminate(ctx)
+		return nil, "", "", err
+	}
+	login.User = url.UserPassword("meso", "meso")
+	ownerURL = login.String()
+	login.User = url.UserPassword("meso_app", "meso_app")
+	return container, ownerURL, login.String(), nil
 }
 
 // runMigrations applies all goose migrations. goose needs a database/sql handle
 // (its contract), separate from the pgxpool the app uses.
-func runMigrations(url string) error {
-	db, err := sql.Open("pgx", url)
+func runMigrations(databaseURL string) error {
+	db, err := sql.Open("pgx", databaseURL)
 	if err != nil {
 		return fmt.Errorf("opening migration handle: %w", err)
 	}
@@ -102,18 +122,27 @@ func runMigrations(url string) error {
 	if err := goose.Up(db, "../migrations"); err != nil {
 		return fmt.Errorf("running migrations: %w", err)
 	}
-	// The browser session migration copies postgresstore.Schema, and New refuses tables it no longer matches.
-	if _, err := postgresstore.New(context.Background(), db); err != nil {
-		return fmt.Errorf("checking the browser session tables against gobrowserlogin: %w", err)
-	}
 	return nil
+}
+
+// checkBrowserSessionTables opens the browser session store as the server does.
+// The browser session migration copies postgresstore.Schema, and New refuses
+// tables it no longer matches.
+func checkBrowserSessionTables(databaseURL string) error {
+	db, err := sql.Open("pgx", databaseURL)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = db.Close() }()
+	_, err = postgresstore.New(context.Background(), db)
+	return err
 }
 
 // seedTestLookups loads the categorical vocabulary the handler tests need. It
 // mirrors cmd/seed but stays local so the tests never depend on the seed binary.
 // Idempotent, so re-running against a provided TEST_DATABASE_URL is safe.
-func seedTestLookups(url string) error {
-	db, err := sql.Open("pgx", url)
+func seedTestLookups(databaseURL string) error {
+	db, err := sql.Open("pgx", databaseURL)
 	if err != nil {
 		return err
 	}
@@ -162,14 +191,14 @@ func seedTestLookups(url string) error {
 	return nil
 }
 
-// setupTestDB returns a pool against the shared test database and registers
-// cleanup of the mutable table (movements; movement_muscles cascades), so each
-// test starts from the same lookup-only baseline.
+// setupTestDB returns a meso_app pool against the shared test database and
+// registers cleanup of the mutable table (movements; movement_muscles cascades),
+// so each test starts from the same lookup-only baseline.
 func setupTestDB(t *testing.T) *database.TestPool {
 	t.Helper()
 	ctx := context.Background()
 
-	pool, err := database.NewPool(ctx, sharedDatabaseURL)
+	pool, err := database.NewPool(ctx, appDatabaseURL)
 	require.NoError(t, err)
 
 	t.Cleanup(func() {
@@ -190,6 +219,16 @@ func setupTestDB(t *testing.T) *database.TestPool {
 	})
 
 	return &database.TestPool{Pool: pool}
+}
+
+// The handlers' pool is the role without DDL, so the suite exercises its grants
+// rather than an owner's.
+func TestHandlersPoolHoldsNoDDL(t *testing.T) {
+	pool := setupTestDB(t)
+	_, err := pool.Pool.Exec(t.Context(), `CREATE TABLE ddl_probe (id int)`)
+	var pgErr *pgconn.PgError
+	require.ErrorAs(t, err, &pgErr)
+	require.Equal(t, "42501", pgErr.Code, "insufficient_privilege")
 }
 
 // buildTestMux builds the real production router against the test's throwaway

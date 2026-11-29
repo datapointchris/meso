@@ -4,9 +4,9 @@
 // on every deploy against a live, populated DB — it only ever ensures the backbone
 // exists, never touching content. This is NOT a migration: it carries data, which
 // must never ride the goose ledger. The API applies migrations on startup, then
-// this runs:
+// this runs as the owner role the migrations use:
 //
-//	DATABASE_URL=postgres://... go run ./cmd/seed
+//	MIGRATION_DATABASE_URL=postgres://... go run ./cmd/seed
 //
 // Scope is deliberately minimal — only the categoricals with no CLI verb behind
 // them: every vocabulary table in `lookups` below, and the muscle catalog in
@@ -58,7 +58,7 @@ func run() error {
 	cfg := config.Load()
 	ctx := context.Background()
 
-	pool, err := database.NewPool(ctx, cfg.DatabaseURL)
+	pool, err := database.NewPool(ctx, cfg.MigrationDatabaseURL)
 	if err != nil {
 		return fmt.Errorf("database pool: %w", err)
 	}

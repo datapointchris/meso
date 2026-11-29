@@ -16,16 +16,21 @@ name: meso-dev
 services:
   postgres:
     image: postgres:16-alpine
+    # The superuser only sets the server up. The script creates meso, which owns
+    # the database and migrates, and meso_app, which the API logs in as.
     environment:
       POSTGRES_DB: meso
-      POSTGRES_USER: meso
-      POSTGRES_PASSWORD: meso
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
     ports:
       - '5459:5432'
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ./postgres-init/owner-and-app-roles.sql:/docker-entrypoint-initdb.d/owner-and-app-roles.sql:ro
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U meso -d meso']
+      # Over TCP, which the image's first-boot server does not listen on, so the
+      # API waits until the roles exist.
+      test: ['CMD-SHELL', 'pg_isready -h localhost -U postgres -d meso']
       interval: 5s
       timeout: 5s
       retries: 10
@@ -34,7 +39,8 @@ services:
     build:
       context: ./api
     environment:
-      DATABASE_URL: postgres://meso:meso@postgres:5432/meso?sslmode=disable
+      DATABASE_URL: postgres://meso_app:meso_app@postgres:5432/meso?sslmode=disable
+      MIGRATION_DATABASE_URL: postgres://meso:meso@postgres:5432/meso?sslmode=disable
       PORT: '8088'
       ENV: development
       PUBLIC_URL: http://localhost:8088

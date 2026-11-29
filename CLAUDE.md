@@ -88,7 +88,7 @@ flag; without it the root tsconfig is solution-style and nothing is checked.
 ```bash
 docker compose -f docker-compose.dev.yml up --build                               # Postgres + API + Caddy SPA
 docker compose -f docker-compose.dev.yml run --rm --entrypoint ./meso-seed api    # seed once
-cd api && DATABASE_URL=postgres://meso:meso@localhost:5459/meso?sslmode=disable PUBLIC_URL=http://localhost:8088 go run .   # migrates, serves :8088
+cd api && PUBLIC_URL=http://localhost:8088 go run .   # migrates as meso, serves as meso_app on :8088
 cd web && npm run dev                                                             # Vite :3001, proxies /api → :8088
 ```
 
@@ -97,7 +97,8 @@ Ports: API **8088**, Postgres **5459**, Vite **3001**, Caddy web **8080**.
 **Gotcha — local API tests need Docker reachable by testcontainers.** `go test ./...`
 in `api/` spins up a throwaway Postgres via testcontainers. If auto-detection fails
 (e.g. Docker Desktop / OrbStack / colima with a non-default socket), export
-`DOCKER_HOST` at the socket, or set `TEST_DATABASE_URL` to reuse an existing DB. CI's
+`DOCKER_HOST` at the socket, or set `TEST_DATABASE_URL` (the `meso_app` login) and
+`TEST_MIGRATION_DATABASE_URL` (the owner's) to reuse an existing DB. CI's
 default `/var/run/docker.sock` needs nothing. This is a machine concern, not a repo change.
 
 ## Gates (all must pass before commit)

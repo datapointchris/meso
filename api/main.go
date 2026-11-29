@@ -37,7 +37,7 @@ func main() {
 	ctx := context.Background()
 
 	// Migrations need a database/sql driver, not pgxpool — goose's contract.
-	migrateDB, err := sql.Open("pgx", cfg.DatabaseURL)
+	migrateDB, err := sql.Open("pgx", cfg.MigrationDatabaseURL)
 	if err != nil {
 		slog.Error("open db for migration", "err", err)
 		os.Exit(1)
@@ -51,7 +51,7 @@ func main() {
 		os.Exit(1)
 	}
 	_ = migrateDB.Close()
-	slog.Info("migrations applied")
+	slog.Info("migrations applied", "role", database.Role(cfg.MigrationDatabaseURL))
 
 	pool, err := database.NewPool(ctx, cfg.DatabaseURL)
 	if err != nil {
@@ -59,7 +59,10 @@ func main() {
 		os.Exit(1)
 	}
 	defer pool.Close()
-	slog.Info("connected to database")
+	slog.Info("connected to database", "role", pool.Config().ConnConfig.User)
+	if cfg.MigrationDatabaseURL == cfg.DatabaseURL {
+		slog.Warn("MIGRATION_DATABASE_URL is unset, so the server's pool logs in as the role that migrates, and holds its DDL")
+	}
 
 	var metadata http.Handler
 	if cfg.PublicURL != "" {

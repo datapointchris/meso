@@ -3,9 +3,14 @@ package config
 import "os"
 
 type Config struct {
+	// DatabaseURL is the server's pool, logged in as the meso_app role, which
+	// holds DML on the tables and no DDL.
 	DatabaseURL string
-	Port        string
-	Env         string
+	// MigrationDatabaseURL is the owner role's login, which the migrations and
+	// the seed use. A deployment that sets only DATABASE_URL migrates on that.
+	MigrationDatabaseURL string
+	Port                 string
+	Env                  string
 	// OIDCIssuer is the identity provider. It signs the CLI's access tokens,
 	// and it logs the SPA's browsers in.
 	OIDCIssuer string
@@ -26,15 +31,21 @@ type Config struct {
 }
 
 func Load() *Config {
+	// Unset, both point at the dev stack's two roles.
+	migrationFallback := "postgres://meso:meso@localhost:5459/meso?sslmode=disable"
+	if v, ok := os.LookupEnv("DATABASE_URL"); ok {
+		migrationFallback = v
+	}
 	return &Config{
-		DatabaseURL:       getEnv("DATABASE_URL", "postgres://meso:meso@localhost:5459/meso?sslmode=disable"),
-		Port:              getEnv("PORT", "8088"),
-		Env:               getEnv("ENV", "development"),
-		OIDCIssuer:        getEnv("OIDC_ISSUER", "https://auth.ichrisbirch.com"),
-		CLIClientIDPrefix: getEnv("CLI_CLIENT_ID_PREFIX", "meso-cli-"),
-		WebClientID:       getEnv("WEB_CLIENT_ID", "meso-web"),
-		WebClientSecret:   getEnv("WEB_CLIENT_SECRET", ""),
-		PublicURL:         getEnv("PUBLIC_URL", ""),
+		DatabaseURL:          getEnv("DATABASE_URL", "postgres://meso_app:meso_app@localhost:5459/meso?sslmode=disable"),
+		MigrationDatabaseURL: getEnv("MIGRATION_DATABASE_URL", migrationFallback),
+		Port:                 getEnv("PORT", "8088"),
+		Env:                  getEnv("ENV", "development"),
+		OIDCIssuer:           getEnv("OIDC_ISSUER", "https://auth.ichrisbirch.com"),
+		CLIClientIDPrefix:    getEnv("CLI_CLIENT_ID_PREFIX", "meso-cli-"),
+		WebClientID:          getEnv("WEB_CLIENT_ID", "meso-web"),
+		WebClientSecret:      getEnv("WEB_CLIENT_SECRET", ""),
+		PublicURL:            getEnv("PUBLIC_URL", ""),
 	}
 }
 

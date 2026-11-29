@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -11,6 +12,15 @@ import (
 // test harness a distinct type to build its mux from.
 type TestPool struct {
 	Pool *pgxpool.Pool
+}
+
+// Role names the login in a connection URL, or is empty where the URL does not parse.
+func Role(databaseURL string) string {
+	cfg, err := pgx.ParseConfig(databaseURL)
+	if err != nil {
+		return ""
+	}
+	return cfg.User
 }
 
 func NewPool(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {

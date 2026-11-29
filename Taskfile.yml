@@ -12,7 +12,9 @@ vars:
   # ~/.local/bin is where the released binary lives and precedes ~/go/bin on
   # PATH, so a dev build written to $GOBIN would sit behind the release.
   INSTALL_DIR: '{{.HOME}}/.local/bin'
-  DB_DEV: postgres://meso:meso@localhost:5459/meso?sslmode=disable
+  # The dev stack's two roles: meso_app serves, and meso owns, migrates and seeds.
+  DB_DEV: postgres://meso_app:meso_app@localhost:5459/meso?sslmode=disable
+  DB_DEV_OWNER: postgres://meso:meso@localhost:5459/meso?sslmode=disable
 
 tasks:
   default:
@@ -100,13 +102,13 @@ tasks:
     desc: Run the API from source in the foreground, against the dev database
     dir: api
     cmds:
-      - DATABASE_URL={{.DB_DEV}} go run .
+      - DATABASE_URL={{.DB_DEV}} MIGRATION_DATABASE_URL={{.DB_DEV_OWNER}} go run .
 
   dev-db:seed:
     desc: Load the FK-backbone lookups into the dev database (idempotent)
     dir: api
     cmds:
-      - DATABASE_URL={{.DB_DEV}} go run ./cmd/seed
+      - MIGRATION_DATABASE_URL={{.DB_DEV_OWNER}} go run ./cmd/seed
 
   # ---------------------------------------------------------------------------
   # Web

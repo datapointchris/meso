@@ -61,7 +61,15 @@ To work on one piece from source, stop its container and run it with `task`. `ta
 the API against the compose Postgres and migrates on start. `task web:dev` runs Vite on 3001 and
 proxies `/api` to 8088. `task setup` installs web's npm dependencies first, which a fresh checkout
 lacks. `task test` runs every suite. The API's handler tests start a throwaway Postgres through
-testcontainers, so they need Docker, or `TEST_DATABASE_URL` naming a database to reuse.
+testcontainers, so they need Docker. To reuse a database instead, set `TEST_DATABASE_URL` to its
+`meso_app` login and `TEST_MIGRATION_DATABASE_URL` to its owner's.
+
+The dev and test databases hold two roles, which `postgres-init/owner-and-app-roles.sql` creates.
+`meso` owns the database, runs the migrations and seeds. `meso_app` is what the API's pool logs in
+as: it reads and writes every table and changes no schema. When the API runs a statement that
+`meso_app` holds no grant for, a test fails before any request does. Postgres runs that script
+only when it creates its data directory. So when an older dev volume lacks `meso_app`,
+`docker compose -f docker-compose.dev.yml down -v` starts it over.
 
 The CLI needs a login before any command that reaches the API. That holds against every API,
 including the development one, which ignores the token.
@@ -645,7 +653,8 @@ and `OTEL_EXPORTER_OTLP_ENDPOINT` inline, so a deployment edits them there. The 
 
 | Variable | What it sets |
 | --- | --- |
-| `DATABASE_URL` | the Postgres connection |
+| `DATABASE_URL` | the server's Postgres connection, logged in as the role holding DML and no DDL |
+| `MIGRATION_DATABASE_URL` | the owner's connection. The migrations and `meso-seed` use it. Unset, both use `DATABASE_URL`, and the API warns that its pool can change the schema |
 | `ENV` | `development` accepts every request unauthenticated; any other value enforces auth |
 | `OIDC_ISSUER` | the identity provider whose JWKS signs the CLI's tokens, and which logs the browser in |
 | `CLI_CLIENT_ID_PREFIX` | the `client_id` prefix a token must carry, `meso-cli-` by default |
