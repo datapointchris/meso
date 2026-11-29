@@ -15,9 +15,16 @@ RUN npm run build
 # ─── Runtime stage ─────────────────────────────────────────────────────────
 FROM caddy:2-alpine
 
+# An account of its own rather than root. The caddy binary carries
+# cap_net_bind_service, so it still binds :80.
+RUN addgroup -S -g 10037 meso-web \
+ && adduser -S -D -H -u 10037 -G meso-web -s /sbin/nologin meso-web \
+ && chown -R meso-web:meso-web /data /config
+
 COPY --from=builder /app/dist /srv/dist
 COPY Caddyfile.docker /etc/caddy/Caddyfile
 
+USER 10037:10037
 EXPOSE 80
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
