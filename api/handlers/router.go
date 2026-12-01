@@ -20,8 +20,9 @@ func admin(h http.HandlerFunc) http.HandlerFunc {
 	return goapiauth.RequireGroup(AdminGroup, h).ServeHTTP
 }
 
-// adminOrService also passes a service client, which holds no group. One only
-// reaches a handler through a scope listing that route in ServiceRoutes.
+// adminOrService also passes a service client, which holds no group.
+// goapiauth.LimitServices has already refused one whose scopes do not list the
+// route in ServiceRoutes, so this lets through only a listed route.
 func adminOrService(h http.HandlerFunc) http.HandlerFunc {
 	forPeople := admin(h)
 	return func(w http.ResponseWriter, r *http.Request) {

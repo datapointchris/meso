@@ -35,7 +35,8 @@ import (
 // production. TestMain provisions it once: a throwaway testcontainers Postgres
 // by default, or TEST_DATABASE_URL when set, an escape hatch for a faster local
 // instance. The migrations and the lookup vocabulary go in up front as the
-// owner, from TEST_MIGRATION_DATABASE_URL, or TEST_DATABASE_URL where that is unset.
+// owner, from TEST_MIGRATION_DATABASE_URL, or TEST_DATABASE_URL where that is
+// unset.
 var appDatabaseURL string
 
 func TestMain(m *testing.M) {

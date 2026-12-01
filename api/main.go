@@ -101,7 +101,8 @@ func main() {
 		handler = middleware.RequireAuth(verifier, sessions, mux, handlers.ServiceRoutes)
 	}
 
-	// A tracing setup the environment gets wrong costs the spans, not the API.
+	// A tracing setup the environment gets wrong logs `tracing is off` and the API
+	// serves every request untraced.
 	tracerProvider, err := tracing.Start(ctx)
 	if err != nil {
 		slog.Error("tracing is off", "err", err)

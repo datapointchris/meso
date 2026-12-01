@@ -4,10 +4,9 @@ meso is a self-hosted, single-user, mobile-first training app. A library of move
 workouts, and workouts sequence into goal-directed cycles. Sessions record each workout as it was
 actually performed. Measurements track the numbers that show progress. A journal holds the rest.
 
-meso stores the training record and serves it. Drafting the next
-cycle happens outside it, in a conversation with Claude. Claude reads `meso review --json` and
-writes the cycle back with ordinary CLI commands. There is no server-side AI and no MCP server. The
-`meso` CLI is the agent's surface.
+meso stores the training record and serves it. Drafting the next cycle happens outside it, in a
+conversation with Claude. Claude reads `meso review --json` and writes the cycle back with ordinary
+CLI commands. There is no server-side AI and no MCP server. The `meso` CLI is the agent's surface.
 
 meso is named for the *mesocycle*, the unit of training planning: a multi-week block aimed at
 a target. The value is that planning, unified across strength, running, mobility and dance. The
@@ -151,10 +150,11 @@ conditioning progress in parallel. Each has its own cycle and target metric. The
 movement library and one weekly reality. The app holds several goals at once without making
 anyone pick one.
 
-**No existing app unifies the modalities or holds more than one plan.** The survey covered strength loggers (Strong, Hevy,
-FitNotes, Jefit, Boostcamp), running planners (Couch-to-5k, Runna, TrainingPeaks, Garmin Coach, Nike
-Run Club), yoga and mobility apps (Down Dog, Yoga Studio, Alo Moves) and hybrids (Fitbod, Strava,
-Centr). None unifies strength, endurance and mobility. Every one assumes a single active plan.
+**No existing app unifies the modalities or holds more than one plan.** The survey covered strength
+loggers (Strong, Hevy, FitNotes, Jefit, Boostcamp), running planners (Couch-to-5k, Runna,
+TrainingPeaks, Garmin Coach, Nike Run Club), yoga and mobility apps (Down Dog, Yoga Studio, Alo
+Moves) and hybrids (Fitbod, Strava, Centr). None unifies strength, endurance and mobility, and every
+one assumes a single active plan.
 Hybrid athletes stitch two specialist apps together and become the integration layer themselves:
 "running apps don't know you lifted heavy yesterday." The mesocycle-programming niche is crowded
 (meso.fitness, MesoBuilder, MesoTrack, Mesostrength). Every one of those is single-modality
@@ -643,9 +643,9 @@ docker compose run --rm --entrypoint ./meso-seed api    # after up, once the API
 
 A webhook 200 means the deploy script started, not that it succeeded. The receiver's own log
 answers "did it deploy?", and `gh run list` does not. The receiver deploys only when the finished
-workflow's path is `release.yml`, so renaming that file stops every deploy. A manual workflow in
-`.github/workflows/` sends the webhook again for its commit's newest finished `release.yml` run, for a
-redeploy without a commit.
+workflow's path is `release.yml`, so renaming that file stops every deploy. Dispatching
+`.github/workflows/redeploy.yml` sends the webhook again for its commit's newest finished
+`release.yml` run, which deploys that release again with no new commit.
 
 `docker-compose.yml` reads its secrets from env files that are never committed:
 `/etc/meso/.env.postgres` for Postgres and `/etc/meso/.env.api` for the API. It sets `PUBLIC_URL`

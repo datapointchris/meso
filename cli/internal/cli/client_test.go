@@ -16,8 +16,6 @@ import (
 	"github.com/datapointchris/meso/cli/internal/config"
 )
 
-// A CLI started under a trace sends it on each API request unchanged, so the
-// API's span for the request is the child of whatever ran the CLI.
 func TestAnAPIRequestCarriesTheTraceTheCLIWasStartedUnder(t *testing.T) {
 	configHome := isolateAuth(t)
 	var sent string

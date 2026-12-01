@@ -9,8 +9,6 @@ import (
 	"meso/api/tracing"
 )
 
-// An install whose environment names no OTLP endpoint gets no provider, so it
-// exports nothing and serves as it would with no tracing built in.
 func TestStartInstallsNothingWithoutAnEndpoint(t *testing.T) {
 	t.Setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "")
 	t.Setenv("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", "")
