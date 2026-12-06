@@ -21,14 +21,21 @@ func NewMeasurementRepo(pool *pgxpool.Pool) *MeasurementRepo {
 	return &MeasurementRepo{pool: pool}
 }
 
-// metricSelect is the shared read query; scanMetric stays in lockstep.
+// metricSelect is the one list of metric_definitions columns that every read of a
+// definition uses, the stats trend query included as a subquery. metricScanTargets
+// names the fields those columns fill, in the same order.
 const metricSelect = `SELECT name, label, unit, direction, category, how_to_measure, created_at
 FROM metric_definitions`
 
+// metricScanTargets returns m's fields in metricSelect's column order, so a query
+// that selects more columns after them can append its own targets.
+func metricScanTargets(m *models.MetricDefinition) []any {
+	return []any{&m.Name, &m.Label, &m.Unit, &m.Direction, &m.Category, &m.HowToMeasure, &m.CreatedAt}
+}
+
 func scanMetric(row pgx.Row) (models.MetricDefinition, error) {
 	var m models.MetricDefinition
-	if err := row.Scan(&m.Name, &m.Label, &m.Unit, &m.Direction, &m.Category,
-		&m.HowToMeasure, &m.CreatedAt); err != nil {
+	if err := row.Scan(metricScanTargets(&m)...); err != nil {
 		return models.MetricDefinition{}, err
 	}
 	return m, nil

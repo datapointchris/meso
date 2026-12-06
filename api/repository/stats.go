@@ -54,9 +54,8 @@ func (r *StatsRepo) Summary(ctx context.Context) (models.StatsSummary, error) {
 // date makes the grouping below a single linear pass.
 func (r *StatsRepo) metricTrends(ctx context.Context) ([]models.MetricTrend, error) {
 	rows, err := r.pool.Query(ctx, `
-		SELECT d.name, d.label, d.unit, d.direction, d.category, d.how_to_measure,
-		       m.measured_on, m.value
-		FROM metric_definitions d
+		SELECT d.*, m.measured_on, m.value
+		FROM (`+metricSelect+`) d
 		LEFT JOIN measurements m ON m.metric = d.name
 		ORDER BY d.category, d.label, m.measured_on, m.created_at`)
 	if err != nil {
@@ -67,21 +66,17 @@ func (r *StatsRepo) metricTrends(ctx context.Context) ([]models.MetricTrend, err
 	trends := []models.MetricTrend{}
 	byName := map[string]int{}
 	for rows.Next() {
-		var name, label, unit, direction, category, howToMeasure string
+		var def models.MetricDefinition
 		var measuredOn *time.Time
 		var value *float64
-		if err := rows.Scan(&name, &label, &unit, &direction, &category, &howToMeasure,
-			&measuredOn, &value); err != nil {
+		if err := rows.Scan(append(metricScanTargets(&def), &measuredOn, &value)...); err != nil {
 			return nil, fmt.Errorf("scanning metric trend: %w", err)
 		}
-		idx, ok := byName[name]
+		idx, ok := byName[def.Name]
 		if !ok {
 			idx = len(trends)
-			byName[name] = idx
-			trends = append(trends, trendFromDefinition(models.MetricDefinition{
-				Name: name, Label: label, Unit: unit, Direction: direction,
-				Category: category, HowToMeasure: howToMeasure,
-			}))
+			byName[def.Name] = idx
+			trends = append(trends, trendFromDefinition(def))
 		}
 		// Null measurement columns mean the LEFT JOIN found no readings — the
 		// definition row is still wanted, just with no point to append.
