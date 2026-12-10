@@ -101,6 +101,10 @@ func (r *CycleRepo) List(ctx context.Context, f models.CycleFilter) ([]models.Cy
 // attachWorkouts loads every cycle_workout for the given cycles in one query, joined
 // with the workout's name/theme for render and the last day it was performed, and
 // hangs each onto its cycle ordered by position.
+//
+// The last day performed is the newest session of the workout with a done movement.
+// The lateral read walks workout_sessions_workout_performed_on_idx newest first and
+// stops at the first such session, so its cost stays flat as a workout's history grows.
 func (r *CycleRepo) attachWorkouts(ctx context.Context, cycles []models.Cycle, byID map[int64]int) error {
 	ids := make([]int64, 0, len(cycles))
 	for _, c := range cycles {
@@ -109,11 +113,16 @@ func (r *CycleRepo) attachWorkouts(ctx context.Context, cycles []models.Cycle, b
 	rows, err := r.pool.Query(ctx, `
 		SELECT cw.cycle_id, cw.id, cw.workout_id, w.name, w.theme, cw.position,
 			cw.week, cw.phase, cw.frequency, cw.intensity, cw.conditions,
-			(SELECT max(s.performed_on) FROM workout_sessions s
-				WHERE s.workout_id = cw.workout_id
-					AND EXISTS (SELECT 1 FROM session_movements sm WHERE sm.session_id = s.id AND sm.done))
+			last_done.performed_on
 		FROM cycle_workouts cw
 		JOIN workouts w ON w.id = cw.workout_id
+		LEFT JOIN LATERAL (
+			SELECT s.performed_on FROM workout_sessions s
+			WHERE s.workout_id = cw.workout_id
+				AND EXISTS (SELECT 1 FROM session_movements sm WHERE sm.session_id = s.id AND sm.done)
+			ORDER BY s.performed_on DESC
+			LIMIT 1
+		) last_done ON true
 		WHERE cw.cycle_id = ANY($1)
 		ORDER BY cw.cycle_id, cw.position`, ids)
 	if err != nil {
