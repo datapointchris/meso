@@ -15,9 +15,12 @@ RUN npm run build
 # ─── Runtime stage ─────────────────────────────────────────────────────────
 FROM caddy:2-alpine
 
+# The base tag trails Alpine's security fixes until it is rebuilt, so each
+# build upgrades the packages it carries to the fixes Alpine has published.
 # An account of its own rather than root. The caddy binary carries
 # cap_net_bind_service, so it still binds :80.
-RUN addgroup -S -g 10037 meso-web \
+RUN apk upgrade --no-cache \
+ && addgroup -S -g 10037 meso-web \
  && adduser -S -D -H -u 10037 -G meso-web -s /sbin/nologin meso-web \
  && chown -R meso-web:meso-web /data /config
 
