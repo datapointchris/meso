@@ -34,6 +34,9 @@ jobs:
   # cut from a tree that is not the one that passed.
   validate:
     uses: ./.github/workflows/validate.yml
+    permissions:
+      actions: write
+      contents: read
 
   # The images the deploy host pulls, web and api. They need validate for a
   # sharper reason than the CLI release does: a pushed `:latest` is what the
