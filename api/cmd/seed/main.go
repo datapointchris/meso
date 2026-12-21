@@ -51,9 +51,9 @@ func main() {
 	}
 }
 
-// run holds the body so os.Exit happens in main, once run has returned and its
-// defers have unwound. Calling os.Exit beside `defer pool.Close()` skipped the
-// close on both seeding error paths, the ones that most need it.
+// run holds the body because os.Exit skips deferred calls. run returns its
+// error and main exits, so `defer pool.Close()` runs on every seeding error
+// path, the ones that most need it.
 func run() error {
 	cfg := config.Load()
 	ctx := context.Background()
