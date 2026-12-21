@@ -320,7 +320,8 @@ func bindMovementWriteFlags(cmd *cobra.Command, w *movementWriteFlags) {
 	f.StringVar(&w.kind, "kind", "", "Movement kind (exercise|stretch|yoga_pose)")
 	f.StringVar(&w.loadMode, "load-mode", "",
 		"How it is loaded: weighted|bodyweight|timed|assisted. Decides whether the\n"+
-			"logging screen asks for a weight. Inferred from --kind when omitted.")
+			"logging screen asks for a weight. Inferred from --kind and --equipment\n"+
+			"when omitted.")
 	f.StringArrayVar(&w.tags, "tag", nil, "A 'good for' tag (repeatable)")
 	f.StringArrayVar(&w.equipment, "equipment", nil, "Equipment used (repeatable)")
 	f.StringArrayVar(&w.muscles, "muscle", nil, "A muscle tag as name[:role] (role primary|secondary, default primary; repeatable)")

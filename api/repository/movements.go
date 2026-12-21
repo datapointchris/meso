@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -21,19 +22,22 @@ func NewMovementRepo(pool *pgxpool.Pool) *MovementRepo {
 	return &MovementRepo{pool: pool}
 }
 
-// resolveLoadMode fills in a load mode the caller did not give, from the only signal
-// available at write time. A stretch or a pose is held, never loaded; everything else is
-// assumed weighted, because the library is mostly lifts and a stray weight box is a
-// smaller error than a missing one.
+// resolveLoadMode fills in a load mode the caller did not give, from the kind and the
+// equipment. A stretch or a pose is held, never loaded. An exercise that lists no
+// equipment, or lists bodyweight, moves the body. Anything else is assumed weighted,
+// because a stray weight box is a smaller error than a missing one.
 //
-// It is a guess, and `meso movements update --load-mode` is how it gets corrected. The
-// same rule seeded the existing library in 00012_session_sets.sql.
-func resolveLoadMode(loadMode, kind string) string {
+// It is a guess. It is wrong for a bodyweight movement that names a bar or a bench,
+// and `meso movements update --load-mode` is how it gets corrected.
+func resolveLoadMode(loadMode, kind string, equipment []string) string {
 	if loadMode != "" {
 		return loadMode
 	}
 	if kind == "stretch" || kind == "yoga_pose" {
 		return "timed"
+	}
+	if len(equipment) == 0 || slices.Contains(equipment, "bodyweight") {
+		return "bodyweight"
 	}
 	return "weighted"
 }
@@ -279,7 +283,7 @@ func (r *MovementRepo) Create(ctx context.Context, in models.MovementCreate) (mo
 		in.Name, in.MovementKind, in.Favorite, in.Rating, normalizeArray(in.Tags), normalizeArray(in.Equipment),
 		in.HowTo, in.FormCues, in.CommonFaults, in.DefaultSets, in.DefaultReps, in.DefaultHoldSeconds,
 		in.SanskritName, in.MeasurableROM, in.SourceURL, in.SourceName,
-		resolveLoadMode(in.LoadMode, in.MovementKind)).Scan(&id)
+		resolveLoadMode(in.LoadMode, in.MovementKind, in.Equipment)).Scan(&id)
 	if err != nil {
 		return models.Movement{}, mapWriteError("creating movement", err)
 	}

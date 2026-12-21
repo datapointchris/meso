@@ -185,7 +185,8 @@ func TestMovement_Delete(t *testing.T) {
 func TestMovement_LoadMode(t *testing.T) {
 	mux := buildTestMux(setupTestDB(t))
 
-	// Unstated, it is inferred from the kind: a pose is held, a lift is loaded.
+	// Unstated, it is inferred from the kind and equipment: a pose is held, a lift with
+	// a barbell is loaded.
 	lift := decodeMovement(t, postJSON(t, mux, "/api/v1/movements", movementPayload("Deadlift", "exercise")).Body)
 	assert.Equal(t, "weighted", lift.LoadMode)
 	pose := decodeMovement(t, postJSON(t, mux, "/api/v1/movements", movementPayload("Pigeon", "yoga_pose")).Body)
@@ -211,6 +212,12 @@ func TestMovement_LoadMode(t *testing.T) {
 	require.NoError(t, json.Unmarshal(getJSON(t, mux, "/api/v1/movements?load_mode=bodyweight").Body.Bytes(), &filtered))
 	require.Len(t, filtered, 1)
 	assert.Equal(t, "Hanging Leg Raise", filtered[0].Name)
+
+	// An exercise that lists no equipment is inferred to move the body.
+	burpee := movementPayload("Burpee", "exercise")
+	burpee["equipment"] = []string{}
+	assert.Equal(t, "bodyweight",
+		decodeMovement(t, postJSON(t, mux, "/api/v1/movements", burpee).Body).LoadMode)
 
 	// A mode outside the vocabulary fails the FK -> 409.
 	bogus := movementPayload("Vibes Press", "exercise")
