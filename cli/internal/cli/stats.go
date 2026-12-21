@@ -41,6 +41,7 @@ func newStatsCommand() *cobra.Command {
 }
 
 func printStats(out io.Writer, s api.Stats) {
+	out = terminalWriter{out}
 	_, _ = fmt.Fprintf(out, "Library: %d movement%s (%d favorite%s)\n",
 		s.Library.TotalMovements, plural(s.Library.TotalMovements),
 		s.Library.Favorites, plural(s.Library.Favorites))

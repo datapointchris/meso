@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"text/tabwriter"
@@ -24,6 +25,38 @@ func encodeJSON(out io.Writer, v any) error {
 	enc := json.NewEncoder(out)
 	enc.SetIndent("", "  ")
 	return enc.Encode(v)
+}
+
+// controlSequence matches what a terminal would act on rather than print: an OSC
+// sequence up to its BEL or ST, a CSI sequence to its final byte, any other ESC
+// sequence, then each C0 or C1 control but newline and tab.
+var controlSequence = regexp.MustCompile(
+	`\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)?` +
+		`|(?:\x1b\[|\x{9b})[\x30-\x3f]*[\x20-\x2f]*[\x40-\x7e]` +
+		`|\x1b[\x20-\x2f]*[\x30-\x7e]` +
+		`|[\x00-\x08\x0b-\x1f\x7f-\x{9f}]`)
+
+// terminalText is s with nothing left in it that a terminal would act on. Bytes
+// that are not UTF-8 go too, because a lone C1 byte is not a rune the pattern
+// can see.
+func terminalText(s string) string {
+	return controlSequence.ReplaceAllString(strings.ToValidUTF8(s, ""), "")
+}
+
+// terminalWriter writes to w through terminalText. Every helper that prints
+// records for a person writes through one, because names, notes, journal
+// entries and feedback bodies are written by whoever holds an account, and
+// printed as stored they could set the reader's clipboard, retitle the window
+// or rewrite the lines around them. --json and CSV write to the plain writer and
+// carry the values as stored. Each write is a whole fmt call or tabwriter cell,
+// so no rune or sequence spans two writes.
+type terminalWriter struct{ w io.Writer }
+
+func (t terminalWriter) Write(p []byte) (int, error) {
+	if _, err := io.WriteString(t.w, terminalText(string(p))); err != nil {
+		return 0, err
+	}
+	return len(p), nil
 }
 
 // orDash renders an empty string as an em dash so blank table columns read
@@ -91,7 +124,7 @@ func interactive(cmd *cobra.Command) bool {
 // "y"/"yes" (case-insensitive) approves; EOF or anything else declines. Split
 // from confirm so the parsing stays testable on plain buffers.
 func readConfirmation(out io.Writer, in io.Reader, prompt string) (bool, error) {
-	_, _ = fmt.Fprintf(out, "%s [y/N]: ", prompt)
+	_, _ = fmt.Fprintf(out, "%s [y/N]: ", terminalText(prompt))
 	line, err := bufio.NewReader(in).ReadString('\n')
 	if err != nil && err != io.EOF {
 		return false, err
@@ -287,7 +320,7 @@ func printNameCandidates[T any](cmd *cobra.Command, raw string, refs []nameRef, 
 		_ = encodeJSON(cmd.OutOrStdout(), map[string]any{"query": raw, "matches": refs})
 		return
 	}
-	out := cmd.ErrOrStderr()
+	out := terminalWriter{cmd.ErrOrStderr()}
 	_, _ = fmt.Fprintf(out, "%d %ss match %q. Show one:\n\n", len(refs), r.noun, raw)
 	tw := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
 	for _, ref := range refs {

@@ -64,7 +64,7 @@ func newMeasurementsRecordCommand() *cobra.Command {
 			if asJSON {
 				return encodeJSON(cmd.OutOrStdout(), m)
 			}
-			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Recorded %s = %s on %s\n", m.Metric, formatValue(m.Value), m.MeasuredOn)
+			_, _ = fmt.Fprintf(terminalWriter{cmd.OutOrStdout()}, "Recorded %s = %s on %s\n", m.Metric, formatValue(m.Value), m.MeasuredOn)
 			return nil
 		},
 	}
@@ -151,6 +151,7 @@ func newMeasurementsTrendCommand() *cobra.Command {
 }
 
 func printMeasurementsTable(out io.Writer, measurements []api.Measurement) {
+	out = terminalWriter{out}
 	if len(measurements) == 0 {
 		_, _ = fmt.Fprintln(out, "No measurements match.")
 		return
@@ -165,6 +166,7 @@ func printMeasurementsTable(out io.Writer, measurements []api.Measurement) {
 }
 
 func printTrend(out io.Writer, t api.MetricTrend) {
+	out = terminalWriter{out}
 	_, _ = fmt.Fprintf(out, "%s  (%s, %s, %s)\n", t.Metric, t.Unit, t.Direction, t.Category)
 	if t.Count == 0 {
 		_, _ = fmt.Fprintln(out, "No readings yet. Record one with `meso measurements record`.")

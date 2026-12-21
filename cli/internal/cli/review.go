@@ -52,6 +52,7 @@ func newReviewCommand() *cobra.Command {
 }
 
 func printReview(out io.Writer, r api.Review) {
+	out = terminalWriter{out}
 	first, last := r.Since, r.Until
 	if first == "" {
 		first = "the first row"

@@ -520,12 +520,13 @@ func echoCycle(out io.Writer, c api.Cycle, asJSON bool, verb string) error {
 	if asJSON {
 		return encodeJSON(out, c)
 	}
-	_, _ = fmt.Fprintf(out, "%s cycle %d: %s [%s] (%d workout%s)\n",
+	_, _ = fmt.Fprintf(terminalWriter{out}, "%s cycle %d: %s [%s] (%d workout%s)\n",
 		verb, c.ID, c.Name, c.Status, len(c.Workouts), plural(len(c.Workouts)))
 	return nil
 }
 
 func printCyclesTable(out io.Writer, cycles []api.Cycle) {
+	out = terminalWriter{out}
 	if len(cycles) == 0 {
 		_, _ = fmt.Fprintln(out, "No cycles match.")
 		return
@@ -540,6 +541,7 @@ func printCyclesTable(out io.Writer, cycles []api.Cycle) {
 }
 
 func printCycleDetail(out io.Writer, c api.Cycle) {
+	out = terminalWriter{out}
 	_, _ = fmt.Fprintf(out, "%s  (#%d)\n", c.Name, c.ID)
 	row := func(label, value string) { _, _ = fmt.Fprintf(out, "  %-14s %s\n", label+":", value) }
 	row("status", c.Status)

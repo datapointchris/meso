@@ -301,6 +301,7 @@ func echoFeedback(out io.Writer, f api.Feedback, asJSON bool, verb string) error
 }
 
 func printFeedbackTable(out io.Writer, items []api.Feedback) {
+	out = terminalWriter{out}
 	if len(items) == 0 {
 		_, _ = fmt.Fprintln(out, "No feedback matches.")
 		return
@@ -315,6 +316,7 @@ func printFeedbackTable(out io.Writer, items []api.Feedback) {
 }
 
 func printFeedbackDetail(out io.Writer, f api.Feedback) {
+	out = terminalWriter{out}
 	_, _ = fmt.Fprintf(out, "Feedback %s\n", f.ID)
 	_, _ = fmt.Fprintf(out, "  %-10s %s\n", "status:", f.Status)
 	_, _ = fmt.Fprintf(out, "  %-10s %s\n", "captured:", dateOf(f.CreatedAt))

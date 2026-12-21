@@ -152,7 +152,9 @@ func Execute() int {
 	// command given none of its arguments prints its help. Printing here would
 	// report it twice.
 	if !errors.Is(err, goclikit.ErrReported) {
-		fmt.Fprintln(os.Stderr, "error:", err)
+		// An API error carries the server's message, so it is stripped like any
+		// other text this CLI did not write.
+		fmt.Fprintln(os.Stderr, "error:", terminalText(err.Error()))
 	}
 
 	// A usage mistake is marked either by goclikit, for a line cobra rejects

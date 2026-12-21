@@ -550,11 +550,12 @@ func echoWorkout(out io.Writer, w api.Workout, asJSON bool, verb string) error {
 	if asJSON {
 		return encodeJSON(out, w)
 	}
-	_, _ = fmt.Fprintf(out, "%s workout %d: %s (%d movement%s)\n", verb, w.ID, w.Name, len(w.Movements), plural(len(w.Movements)))
+	_, _ = fmt.Fprintf(terminalWriter{out}, "%s workout %d: %s (%d movement%s)\n", verb, w.ID, w.Name, len(w.Movements), plural(len(w.Movements)))
 	return nil
 }
 
 func printWorkoutsTable(out io.Writer, workouts []api.Workout) {
+	out = terminalWriter{out}
 	if len(workouts) == 0 {
 		_, _ = fmt.Fprintln(out, "No workouts match.")
 		return
@@ -571,6 +572,7 @@ func printWorkoutsTable(out io.Writer, workouts []api.Workout) {
 // printWorkoutHeader renders the workout-level fields shared by the compact and
 // detailed views; only the movement list below it differs between them.
 func printWorkoutHeader(out io.Writer, w api.Workout) {
+	out = terminalWriter{out}
 	_, _ = fmt.Fprintf(out, "%s  (#%d)\n", w.Name, w.ID)
 	row := func(label, value string) { _, _ = fmt.Fprintf(out, "  %-16s %s\n", label+":", value) }
 	row("theme", orDashPtr(w.Theme))
@@ -585,6 +587,7 @@ func printWorkoutHeader(out io.Writer, w api.Workout) {
 }
 
 func printWorkoutDetail(out io.Writer, w api.Workout) {
+	out = terminalWriter{out}
 	printWorkoutHeader(out, w)
 
 	if len(w.Movements) == 0 {
@@ -632,6 +635,7 @@ func movementLabel(m api.WorkoutMovement) string {
 // reads as a complete one, and `GET /movements` growing a page limit is the way
 // that happens without anything here changing.
 func printWorkoutExpanded(out io.Writer, w api.Workout, library map[int64]api.Movement) {
+	out = terminalWriter{out}
 	printWorkoutHeader(out, w)
 	if len(w.Movements) == 0 {
 		_, _ = fmt.Fprintln(out, "\nNo movements yet — add one with `meso workouts movements add`.")

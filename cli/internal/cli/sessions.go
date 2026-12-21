@@ -756,6 +756,7 @@ func totalSets(s api.Session) int {
 }
 
 func printSessionsTable(out io.Writer, sessions []api.Session) {
+	out = terminalWriter{out}
 	if len(sessions) == 0 {
 		_, _ = fmt.Fprintln(out, "No sessions match.")
 		return
@@ -771,6 +772,7 @@ func printSessionsTable(out io.Writer, sessions []api.Session) {
 }
 
 func printSessionDetail(out io.Writer, s api.Session) {
+	out = terminalWriter{out}
 	_, _ = fmt.Fprintf(out, "Session on %s  (%s)\n", s.PerformedOn, s.ID)
 	row := func(label, value string) { _, _ = fmt.Fprintf(out, "  %-16s %s\n", label+":", value) }
 	row("workout", orDashPtr(s.WorkoutName))
@@ -804,6 +806,7 @@ func printSessionDetail(out io.Writer, s api.Session) {
 // reachable for `sessions set edit/rm`, and the per-set numbers are the actual record
 // — the entry row above only summarizes them.
 func printSessionSets(out io.Writer, s api.Session) {
+	out = terminalWriter{out}
 	for _, m := range s.Movements {
 		if len(m.Sets) == 0 {
 			continue

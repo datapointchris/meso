@@ -111,7 +111,7 @@ func newMetricsEditCommand() *cobra.Command {
 			if asJSON {
 				return encodeJSON(cmd.OutOrStdout(), metric)
 			}
-			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Updated %s — %s (%s, %s, %s)\n",
+			_, _ = fmt.Fprintf(terminalWriter{cmd.OutOrStdout()}, "Updated %s — %s (%s, %s, %s)\n",
 				metric.Name, metric.Label, metric.Unit, metric.Direction, metric.Category)
 			return nil
 		},
@@ -225,7 +225,7 @@ func newMetricsDefineCommand() *cobra.Command {
 			if asJSON {
 				return encodeJSON(cmd.OutOrStdout(), metric)
 			}
-			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Defined %s — %s (%s, %s, %s)\n",
+			_, _ = fmt.Fprintf(terminalWriter{cmd.OutOrStdout()}, "Defined %s — %s (%s, %s, %s)\n",
 				metric.Name, metric.Label, metric.Unit, metric.Direction, metric.Category)
 			return nil
 		},
@@ -241,6 +241,7 @@ func newMetricsDefineCommand() *cobra.Command {
 }
 
 func printMetricDetail(out io.Writer, m api.MetricDefinition) {
+	out = terminalWriter{out}
 	_, _ = fmt.Fprintf(out, "%s  (%s)\n", m.Label, m.Name)
 	_, _ = fmt.Fprintf(out, "  %-11s %s\n", "unit:", m.Unit)
 	_, _ = fmt.Fprintf(out, "  %-11s %s\n", "direction:", m.Direction)
@@ -254,6 +255,7 @@ func printMetricDetail(out io.Writer, m api.MetricDefinition) {
 }
 
 func printMetricsTable(out io.Writer, metrics []api.MetricDefinition) {
+	out = terminalWriter{out}
 	if len(metrics) == 0 {
 		_, _ = fmt.Fprintln(out, "No metrics defined. Define one with `meso metrics define`.")
 		return

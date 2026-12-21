@@ -78,6 +78,7 @@ func newMovementsMusclesCommand() *cobra.Command {
 }
 
 func printMusclesTable(out io.Writer, muscles []api.Muscle) {
+	out = terminalWriter{out}
 	if len(muscles) == 0 {
 		_, _ = fmt.Fprintln(out, "No muscles defined.")
 		return
@@ -615,11 +616,12 @@ func echoMovement(out io.Writer, m api.Movement, asJSON bool, verb string) error
 	if asJSON {
 		return encodeJSON(out, m)
 	}
-	_, _ = fmt.Fprintf(out, "%s movement %d: %s\n", verb, m.ID, m.Name)
+	_, _ = fmt.Fprintf(terminalWriter{out}, "%s movement %d: %s\n", verb, m.ID, m.Name)
 	return nil
 }
 
 func printMovementsTable(out io.Writer, movements []api.Movement) {
+	out = terminalWriter{out}
 	if len(movements) == 0 {
 		_, _ = fmt.Fprintln(out, "No movements match.")
 		return
@@ -635,6 +637,7 @@ func printMovementsTable(out io.Writer, movements []api.Movement) {
 }
 
 func printMovementDetail(out io.Writer, m api.Movement) {
+	out = terminalWriter{out}
 	_, _ = fmt.Fprintf(out, "%s  (#%d)\n", m.Name, m.ID)
 	row := func(label, value string) { _, _ = fmt.Fprintf(out, "  %-15s %s\n", label+":", value) }
 	row("kind", m.MovementKind)

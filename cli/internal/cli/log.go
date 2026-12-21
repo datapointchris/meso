@@ -234,6 +234,7 @@ func echoLogEntry(out io.Writer, e api.LogEntry, asJSON bool, verb string) error
 }
 
 func printLogTable(out io.Writer, entries []api.LogEntry) {
+	out = terminalWriter{out}
 	if len(entries) == 0 {
 		_, _ = fmt.Fprintln(out, "No log entries match.")
 		return
@@ -248,6 +249,7 @@ func printLogTable(out io.Writer, entries []api.LogEntry) {
 }
 
 func printLogDetail(out io.Writer, e api.LogEntry) {
+	out = terminalWriter{out}
 	_, _ = fmt.Fprintf(out, "Entry on %s  (%s)\n", e.EntryDate, e.ID)
 	_, _ = fmt.Fprintf(out, "  %-8s %s\n", "mood:", orDashPtr(e.Mood))
 	_, _ = fmt.Fprintf(out, "  %-8s %s\n", "tags:", orDash(strings.Join(e.Tags, ", ")))

@@ -384,6 +384,17 @@ func TestShellArg(t *testing.T) {
 	}
 }
 
+// TestTerminalText pins what reaches a terminal from text another user stored:
+// every OSC, CSI and other ESC sequence, each C0 and C1 control but newline and
+// tab, and a byte that is not UTF-8 go, and the characters around them stay.
+func TestTerminalText(t *testing.T) {
+	stored := "a\x1b]52;c;cHduZWQ=\x07b\x1b]0;title\x1b\\c\x1b[2J\x1b[31md\u009b1Ae\x1b(Bf" +
+		"\x07\r\x00\u0085\tg\nh — 3 × 5\x9b"
+	if got, want := terminalText(stored), "abcdef\tg\nh — 3 × 5"; got != want {
+		t.Errorf("terminalText = %q, want %q", got, want)
+	}
+}
+
 func TestSearchKey(t *testing.T) {
 	cases := map[string]string{
 		"Push-up":                         "pushup",
