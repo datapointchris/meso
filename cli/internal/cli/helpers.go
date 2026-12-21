@@ -66,8 +66,8 @@ func yesNo(b bool) string {
 // non-interactive caller blocks on a stdin that never closes, leaving it with no
 // output and no exit code — the one failure a caller cannot recover from, and
 // the reason the gate lives in here rather than at the seven call sites. A
-// closed stdin was worse than a hang before this: the scanner returned false, so
-// the delete reported itself aborted rather than saying --yes was needed.
+// closed stdin would read as a declined answer, so the delete would report
+// itself aborted rather than saying --yes was needed.
 func confirm(cmd *cobra.Command, prompt string) (bool, error) {
 	if !interactive(cmd) {
 		return false, fmt.Errorf("refusing to prompt without an interactive terminal; pass --yes to confirm")

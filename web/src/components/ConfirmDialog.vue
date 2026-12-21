@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import ModalShell from './ModalShell.vue'
 
-// Asking before something irreversible. This replaced window.confirm, which on a phone
-// is a system alert whose buttons are wherever iOS decides and whose "OK" says nothing
-// about what is being agreed to — a bad shape for a destructive action taken one-handed
-// mid-workout.
+// Asking before something irreversible. The app places the buttons and labels the
+// affirmative one with its verb. window.confirm on a phone is a system alert whose
+// buttons are wherever iOS decides and whose "OK" says nothing about what is being
+// agreed to — a bad shape for a destructive action taken one-handed mid-workout.
 withDefaults(
   defineProps<{
     title: string

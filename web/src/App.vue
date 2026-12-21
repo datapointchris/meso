@@ -14,8 +14,8 @@ const { request: confirmRequest, answer } = useConfirm()
 //
 // Sessions leads because it is what the app is opened to do: start training, or pick up
 // the one already underway. Workouts stays a tab because picking a template is the other
-// way in. Cycles gave up its slot — planning a block is a rare, considered act, so it
-// lives one tap away in the Workouts header, where the Sessions link used to sit.
+// way in. Cycles has no tab. Planning a block is a rare, considered act, so it
+// lives one tap away in the Workouts header.
 const tabs = [
   { to: '/sessions', label: 'Sessions', icon: '▶' },
   { to: '/workouts', label: 'Workouts', icon: '🏋' },

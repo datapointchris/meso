@@ -3,9 +3,9 @@ import { CATEGORY_LABELS, type MetricTrend } from '@/api/measurements'
 import { renderMarkdown } from '@/composables/useMarkdown'
 import ModalShell from './ModalShell.vue'
 
-// What a metric is and how to take the reading. Tapping a stat's name used to open
-// the editor, which answers "what are this metric's settings" — never the question
-// actually being asked, which is "what is this and what do I do to get a number".
+// What a metric is and how to take the reading. Tapping a stat's name opens this
+// rather than the editor. The editor answers "what are this metric's settings", and
+// the question being asked is "what is this and what do I do to get a number".
 // A metric name is not a movement name and never will be (there is no "Heel Raise
 // Capacity Right" in the library), so there was nowhere to go and look it up.
 //

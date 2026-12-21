@@ -163,7 +163,7 @@ const changeLabel = computed(() => {
   gap: var(--space-2);
 }
 
-// The metric name doubles as the edit affordance — a button styled as the heading,
+// The metric name opens the about panel — a button styled as the heading,
 // so the card keeps one obvious tap target per action without a row of icons.
 .trend__name {
   padding: 0;
