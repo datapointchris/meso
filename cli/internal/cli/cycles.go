@@ -135,14 +135,17 @@ type cycleWriteFlags struct {
 	notes        string
 }
 
-func bindCycleWriteFlags(cmd *cobra.Command, c *cycleWriteFlags) {
+// bindCycleWriteFlags takes the --status help from the caller, because only
+// `cycles create` starts a cycle as planned when --status is left out. An edit
+// changes only the flags passed, so no default applies there.
+func bindCycleWriteFlags(cmd *cobra.Command, c *cycleWriteFlags, statusUsage string) {
 	f := cmd.Flags()
 	f.StringVar(&c.goal, "goal", "", "Goal summary (e.g. 12-week run return)")
 	f.StringVar(&c.targetMetric, "target-metric", "", "Metric this cycle targets (a defined metric name)")
 	f.Float64Var(&c.targetValue, "target-value", 0, "Target value to reach for the metric")
 	f.StringVar(&c.targetDate, "target-date", "", "Target date, YYYY-MM-DD (a race-anchored build)")
 	f.StringVar(&c.startDate, "start-date", "", "Start date, YYYY-MM-DD")
-	f.StringVar(&c.status, "status", "", "planned | active | paused | completed (default planned)")
+	f.StringVar(&c.status, "status", "", statusUsage)
 	f.StringVar(&c.notes, "notes", "", "Notes (markdown)")
 }
 
@@ -181,7 +184,7 @@ func newCyclesCreateCommand() *cobra.Command {
 			return echoCycle(cmd.OutOrStdout(), cycle, asJSON, "Created")
 		},
 	}
-	bindCycleWriteFlags(cmd, &c)
+	bindCycleWriteFlags(cmd, &c, "planned | active | paused | completed (default planned)")
 	cmd.Flags().BoolVar(&asJSON, "json", false, "Output the created cycle as JSON")
 	return cmd
 }
@@ -216,7 +219,7 @@ func newCyclesUpdateCommand() *cobra.Command {
 			return echoCycle(cmd.OutOrStdout(), cycle, asJSON, "Updated")
 		},
 	}
-	bindCycleWriteFlags(cmd, &c)
+	bindCycleWriteFlags(cmd, &c, "Change the status: planned | active | paused | completed")
 	cmd.Flags().BoolVar(&asJSON, "json", false, "Output the updated cycle as JSON")
 	return cmd
 }

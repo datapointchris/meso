@@ -105,9 +105,12 @@ type sessionWriteFlags struct {
 	duration int
 }
 
-func bindSessionWriteFlags(cmd *cobra.Command, s *sessionWriteFlags) {
+// bindSessionWriteFlags takes the --date help from the caller, because only
+// `sessions log` fills in today when --date is left out. An edit changes only
+// the flags passed, so no default applies there.
+func bindSessionWriteFlags(cmd *cobra.Command, s *sessionWriteFlags, dateUsage string) {
 	f := cmd.Flags()
-	f.StringVar(&s.date, "date", "", "Date performed, YYYY-MM-DD (defaults to today)")
+	f.StringVar(&s.date, "date", "", dateUsage)
 	f.StringVar(&s.felt, "felt", "", "How the session felt (e.g. strong, tired, loose)")
 	f.StringVar(&s.notes, "notes", "", "Overall session notes (markdown)")
 	f.IntVar(&s.duration, "duration", 0, "Duration in minutes")
@@ -156,7 +159,7 @@ func newSessionsLogCommand() *cobra.Command {
 			return echoSession(cmd.OutOrStdout(), session, asJSON, "Started")
 		},
 	}
-	bindSessionWriteFlags(cmd, &s)
+	bindSessionWriteFlags(cmd, &s, "Date performed, YYYY-MM-DD (defaults to today)")
 	cmd.Flags().Int64Var(&fromWorkout, "from-workout", 0, "Copy this workout's movements into the session")
 	cmd.Flags().BoolVar(&asJSON, "json", false, "Output the created session as JSON")
 	return cmd
@@ -277,7 +280,7 @@ func newSessionsUpdateCommand() *cobra.Command {
 			return echoSession(cmd.OutOrStdout(), session, asJSON, "Updated")
 		},
 	}
-	bindSessionWriteFlags(cmd, &w)
+	bindSessionWriteFlags(cmd, &w, "Change the date performed, YYYY-MM-DD")
 	cmd.Flags().BoolVar(&asJSON, "json", false, "Output the updated session as JSON")
 	return cmd
 }

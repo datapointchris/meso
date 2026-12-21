@@ -81,7 +81,7 @@ func TestPrintCycleDetail_Empty(t *testing.T) {
 func TestBuildCyclePatch(t *testing.T) {
 	var c cycleWriteFlags
 	cmd := &cobra.Command{Use: "edit", RunE: func(*cobra.Command, []string) error { return nil }}
-	bindCycleWriteFlags(cmd, &c)
+	bindCycleWriteFlags(cmd, &c, "")
 	cmd.SetArgs([]string{"--status", "active", "--start-date", ""})
 	if err := cmd.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
