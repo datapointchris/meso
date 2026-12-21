@@ -108,7 +108,7 @@ type sessionWriteFlags struct {
 func bindSessionWriteFlags(cmd *cobra.Command, s *sessionWriteFlags) {
 	f := cmd.Flags()
 	f.StringVar(&s.date, "date", "", "Date performed, YYYY-MM-DD (defaults to today)")
-	f.StringVar(&s.felt, "felt", "", "How it felt (e.g. strong, tired, loose)")
+	f.StringVar(&s.felt, "felt", "", "How the session felt (e.g. strong, tired, loose)")
 	f.StringVar(&s.notes, "notes", "", "Overall session notes (markdown)")
 	f.IntVar(&s.duration, "duration", 0, "Duration in minutes")
 }

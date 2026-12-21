@@ -45,7 +45,8 @@ func newLogAddCommand() *cobra.Command {
 		Use:   "add <body> [flags]",
 		Short: "Add a journal entry (body is markdown)",
 		Long: "Add a dated entry. The body is markdown; the date defaults to today. Tags are\n" +
-			"repeatable and mood is a free-form note (e.g. strong, tired, focused).",
+			"repeatable. Mood is a free-form note on your mood that day (e.g. focused,\n" +
+			"flat), apart from how any one session felt.",
 		Example: "  meso log add \"Deadlifts moved well, knee-to-wall symmetric.\" --tag strength --mood focused\n" +
 			"  meso log add \"Rest day, legs sore.\" --date 2026-07-24 --tag rest",
 		Args: cobra.ExactArgs(1),
@@ -67,7 +68,7 @@ func newLogAddCommand() *cobra.Command {
 	}
 	f := cmd.Flags()
 	f.StringVar(&date, "date", "", "Entry date, YYYY-MM-DD (defaults to today)")
-	f.StringVar(&mood, "mood", "", "How it felt (e.g. strong, tired, focused)")
+	f.StringVar(&mood, "mood", "", "Your mood on the entry's day (e.g. focused, flat)")
 	f.StringArrayVar(&tags, "tag", nil, "A tag for the entry (repeatable)")
 	f.BoolVar(&asJSON, "json", false, "Output the created entry as JSON")
 	return cmd
@@ -182,7 +183,7 @@ func newLogEditCommand() *cobra.Command {
 	f := cmd.Flags()
 	f.StringVar(&body, "body", "", "Replace the entry body (markdown)")
 	f.StringVar(&date, "date", "", "Change the entry date (YYYY-MM-DD)")
-	f.StringVar(&mood, "mood", "", "Change the mood")
+	f.StringVar(&mood, "mood", "", "Change your mood on the entry's day")
 	f.StringArrayVar(&tags, "tag", nil, "Replace the tags (repeatable; sets the whole list)")
 	f.BoolVar(&asJSON, "json", false, "Output the updated entry as JSON")
 	return cmd
