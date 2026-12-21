@@ -120,8 +120,9 @@ func newSessionsLogCommand() *cobra.Command {
 		asJSON      bool
 	)
 	cmd := &cobra.Command{
-		Use:   "log [flags]",
-		Short: "Start a session, optionally from a workout template",
+		Use:        "log [flags]",
+		SuggestFor: []string{"start", "begin"},
+		Short:      "Start a session, optionally from a workout template",
 		Long: "Start (log) a session. With --from-workout the workout's movements copy in as\n" +
 			"the target, with nothing performed yet — `sessions set add` logs what actually\n" +
 			"happens. Without it, an empty free-form session is created: fill it with\n" +
