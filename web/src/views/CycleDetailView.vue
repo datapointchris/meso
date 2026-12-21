@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   cyclesApi,
@@ -70,11 +70,28 @@ onMounted(async () => {
   }
 })
 
-const filteredLibrary = computed(() => {
-  const q = librarySearch.value.trim().toLowerCase()
-  if (!q) return library.value
-  return library.value.filter((w) => w.name.toLowerCase().includes(q))
+// The add picker's choices. A typed filter asks the API's search, so the picker finds
+// what the Workouts list finds for the same words. With nothing typed it offers the
+// whole library. A failed search leaves the choices as they were.
+const searchedLibrary = ref<Workout[] | null>(null)
+let librarySearchTimer: ReturnType<typeof setTimeout> | undefined
+watch(librarySearch, (value) => {
+  clearTimeout(librarySearchTimer)
+  const search = value.trim()
+  if (!search) {
+    searchedLibrary.value = null
+    return
+  }
+  librarySearchTimer = setTimeout(async () => {
+    try {
+      const rows = await workoutsApi.list({ search })
+      if (librarySearch.value.trim() === search) searchedLibrary.value = rows
+    } catch {
+      // Keep the choices already shown.
+    }
+  }, 250)
 })
+const filteredLibrary = computed(() => searchedLibrary.value ?? library.value)
 
 async function addWorkout() {
   if (!cycle.value || pickWorkout.value === '') return
