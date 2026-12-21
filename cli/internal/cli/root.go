@@ -55,9 +55,10 @@ func NewRootCommand() *cobra.Command {
 			"\n" +
 			"The noun comes first and the verb last, so moving from reading to acting\n" +
 			"changes only the verb: `meso workouts show 3` becomes\n" +
-			"`meso workouts edit 3`. Every top-level noun is a training noun — anything\n" +
-			"about the app rather than the training lives under `meso admin`. Every\n" +
-			"list and show takes --json. Authenticate once with `meso auth login`.",
+			"`meso workouts edit 3`. Every top-level noun is a training noun except the\n" +
+			"App commands: auth, config, update and completion set up this CLI, and\n" +
+			"`meso admin` administers the app itself. Every list and show takes --json.\n" +
+			"Authenticate once with `meso auth login`.",
 		Example: "  meso workouts list                    the workouts a session can start from\n" +
 			"  meso sessions log --from-workout 1    start a session from workout 1\n" +
 			"  meso sessions set add 018f... 42      log a set like the last one\n" +

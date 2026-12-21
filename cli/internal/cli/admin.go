@@ -6,9 +6,11 @@ import (
 )
 
 // newAdminCommand is the namespace for operating meso, as distinct from using it.
-// Every other top-level command is a training noun — movements, workouts, sessions,
-// cycles, metrics, log — and the top-level help reads as a description of the domain
-// because of that. Commands about the software itself go here instead of diluting it.
+// The training nouns fill every other section of the top-level help: movements,
+// workouts, sessions, cycles, metrics and log. So that help reads as a description
+// of the domain. Commands that operate the application go here instead of diluting
+// it. auth, config and update set up the CLI on one machine, so they sit at the
+// root beside admin, in the App section.
 //
 // The convention is HashiCorp's (`vault operator`, `consul operator`, `nomad
 // operator`), named `admin` rather than `operator` because "operator" in that world
@@ -24,10 +26,11 @@ func newAdminCommand() *cobra.Command {
 	cmd := goclikit.AsNamespace(&cobra.Command{
 		Use:   "admin",
 		Short: "Administer the app itself, as opposed to your training",
-		Long: "Commands about meso rather than about training. Everything else in this CLI\n" +
-			"operates your movement library, workouts, and history; these operate the\n" +
-			"application. The server refuses administration to anyone outside the admin\n" +
-			"group. A command open to every user says so in its own help.",
+		Long: "Commands about meso rather than about training. The training commands\n" +
+			"operate your movement library, workouts, and history, and auth, config and\n" +
+			"update set up this CLI; these operate the application. The server refuses\n" +
+			"administration to anyone outside the admin group. A command open to every\n" +
+			"user says so in its own help.",
 		Example: "  meso admin feedback list          feedback still to work through\n" +
 			"  meso admin feedback done 019f...  mark one item handled",
 	})

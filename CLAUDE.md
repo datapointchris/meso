@@ -33,13 +33,15 @@ goclilogin's `LoadDeployment`, and `Login()` mapping that onto goclilogin) →
 tree). Resource commands live one file per resource under `internal/cli`, each with a
 matching `internal/api/<resource>.go` client.
 
-Top-level commands are **training nouns only**, so `--help` reads as the domain rather than
-as plumbing, and anything about the software rather than the training goes under `admin`
+Top-level commands are **training nouns**, outside the App section, so `--help` reads as the
+domain rather than as plumbing. Operating the app itself goes under `admin`
 (`internal/cli/admin.go`). Vault and Consul call that namespace `operator`; it is `admin`
 here because `operator` there means cluster lifecycle. The server refuses `admin` routes to
 anyone outside the admin group, so the CLI only carries the door. `admin feedback` is its
-first inhabitant; a new non-domain command belongs there, not at the root. `update` is the
-one exception, because the update notice can only name a root command.
+first inhabitant; a new command that operates the app belongs there, not at the root.
+`auth`, `config` and `update` set up the CLI on one machine rather than operate the app,
+so they sit at the root beside `admin`, in the App section. `update` has to, because the
+update notice can only name a root command.
 
 **A command that cannot answer offers the commands that can.** An error owes what failed,
 what was expected, and the one command that changes the situation, and `goclikit.Execute`,
