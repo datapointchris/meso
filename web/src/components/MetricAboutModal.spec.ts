@@ -16,6 +16,7 @@ function trend(over: Partial<MetricTrend> = {}): MetricTrend {
     first: null,
     latest: null,
     change: null,
+    verdict: null,
     count: 0,
     ...over,
   }

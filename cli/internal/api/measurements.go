@@ -66,11 +66,13 @@ type TrendPoint struct {
 }
 
 // MetricTrend mirrors GET /api/v1/metrics/{name}/trend — a metric's series plus its
-// summary numbers. First/Latest/Change are nil for an unmeasured metric.
+// summary numbers. First/Latest/Change/Verdict are nil for an unmeasured metric.
+// Verdict is the API's improved, worse or flat on the change.
 type MetricTrend struct {
 	First     *float64     `json:"first"`
 	Latest    *float64     `json:"latest"`
 	Change    *float64     `json:"change"`
+	Verdict   *string      `json:"verdict"`
 	Metric    string       `json:"metric"`
 	Label     string       `json:"label"`
 	Unit      string       `json:"unit"`

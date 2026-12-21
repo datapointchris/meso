@@ -71,8 +71,12 @@ export interface TrendPoint {
   value: number
 }
 
+// ChangeVerdict is the API's reading of a trend's change: improved or worse by the
+// metric's direction, and flat for no change or a body metric.
+export type ChangeVerdict = 'improved' | 'worse' | 'flat'
+
 // MetricTrend is a metric's full series (oldest-first) plus the summary numbers a
-// card shows. first/latest/change are null for a defined-but-unmeasured metric.
+// card shows. first/latest/change/verdict are null for a defined-but-unmeasured metric.
 export interface MetricTrend {
   metric: string
   label: string
@@ -84,6 +88,7 @@ export interface MetricTrend {
   first: number | null
   latest: number | null
   change: number | null
+  verdict: ChangeVerdict | null
   count: number
 }
 
@@ -171,20 +176,6 @@ export function slugifyMetricName(label: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-}
-
-export type ChangeVerdict = 'improved' | 'worse' | 'flat'
-
-// changeVerdict maps a trend's net change to improvement, worse, or flat — using
-// direction so a smaller 5k time reads as an improvement. A "body" metric has no
-// inherent good/bad direction, so its change is always neutral ("flat"). Null for an
-// unmeasured metric.
-export function changeVerdict(trend: MetricTrend): ChangeVerdict | null {
-  if (trend.change === null) return null
-  if (trend.change === 0 || trend.category === 'body') return 'flat'
-  const wentUp = trend.change > 0
-  const isGood = wentUp === (trend.direction === 'higher_better')
-  return isGood ? 'improved' : 'worse'
 }
 
 // formatValue renders a measurement number for display. JS already drops a trailing

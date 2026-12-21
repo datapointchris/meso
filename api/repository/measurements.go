@@ -361,9 +361,9 @@ func trendFromDefinition(def models.MetricDefinition) models.MetricTrend {
 	}
 }
 
-// summarizeTrend fills first/latest/change/count from the (oldest-first) points.
-// Change is latest − first regardless of direction; the client colors it using
-// Direction, so a smaller 5k time reads as improvement.
+// summarizeTrend fills first/latest/change/verdict/count from the (oldest-first)
+// points. Change is latest − first regardless of direction. The verdict reads it by
+// Direction, so a smaller 5k time is an improvement.
 func summarizeTrend(t *models.MetricTrend) {
 	t.Count = len(t.Points)
 	if t.Count == 0 {
@@ -372,7 +372,22 @@ func summarizeTrend(t *models.MetricTrend) {
 	first := t.Points[0].Value
 	latest := t.Points[t.Count-1].Value
 	change := latest - first
+	verdict := changeVerdict(change, t.Direction, t.Category)
 	t.First = &first
 	t.Latest = &latest
 	t.Change = &change
+	t.Verdict = &verdict
+}
+
+// changeVerdict says whether a change is good news: improved or worse by direction,
+// and flat for no change. A body metric is always flat, because a reading such as
+// bodyweight has no better direction whatever its definition says.
+func changeVerdict(change float64, direction, category string) string {
+	if change == 0 || category == "body" {
+		return "flat"
+	}
+	if (change > 0) == (direction == "higher_better") {
+		return "improved"
+	}
+	return "worse"
 }

@@ -3,7 +3,6 @@ import {
   metricsApi,
   measurementsApi,
   statsApi,
-  changeVerdict,
   formatValue,
   slugifyMetricName,
   type MetricTrend,
@@ -31,6 +30,7 @@ function trend(partial: Partial<MetricTrend>): MetricTrend {
     first: null,
     latest: null,
     change: null,
+    verdict: null,
     count: 0,
     ...partial,
   }
@@ -115,25 +115,6 @@ describe('measurements api', () => {
     })
     fetchMock.mockResolvedValue(jsonResponse({ error: 'Conflict', message: 'unknown metric' }, 409))
     await expect(measurementsApi.record({ metric: 'ghost', value: 1 })).rejects.toBeInstanceOf(ApiError)
-  })
-})
-
-describe('changeVerdict', () => {
-  it('reads a rising higher_better metric as improved', () => {
-    expect(changeVerdict(trend({ direction: 'higher_better', change: 40 }))).toBe('improved')
-  })
-  it('reads a falling lower_better metric (faster 5k) as improved', () => {
-    expect(changeVerdict(trend({ direction: 'lower_better', change: -150 }))).toBe('improved')
-  })
-  it('reads a falling higher_better metric as worse', () => {
-    expect(changeVerdict(trend({ direction: 'higher_better', change: -10 }))).toBe('worse')
-  })
-  it('treats a body metric as neutral regardless of sign', () => {
-    expect(changeVerdict(trend({ category: 'body', direction: 'higher_better', change: 3 }))).toBe('flat')
-  })
-  it('is flat for zero change and null for an unmeasured metric', () => {
-    expect(changeVerdict(trend({ change: 0 }))).toBe('flat')
-    expect(changeVerdict(trend({ change: null }))).toBe(null)
   })
 })
 

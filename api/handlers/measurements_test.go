@@ -281,8 +281,27 @@ func TestMetric_Trend_SeriesAndSummary(t *testing.T) {
 	require.NotNil(t, trend.Change)
 	assert.Equal(t, 1800.0, *trend.First)
 	assert.Equal(t, 1650.0, *trend.Latest)
-	assert.Equal(t, -150.0, *trend.Change) // improvement for a lower_better metric
+	assert.Equal(t, -150.0, *trend.Change)
+	require.NotNil(t, trend.Verdict)
+	assert.Equal(t, "improved", *trend.Verdict) // a smaller 5k time is better
 	assert.Equal(t, 3, trend.Count)
+
+	// The verdict reads the change by direction, and a body metric is always flat.
+	defineMetric(t, mux, "deadlift", "lb", "higher_better", "strength")
+	defineMetric(t, mux, "bodyweight", "lb", "higher_better", "body")
+	for _, m := range []map[string]any{
+		{"metric": "deadlift", "value": 300, "measured_on": "2026-07-01"},
+		{"metric": "deadlift", "value": 290, "measured_on": "2026-07-20"},
+		{"metric": "bodyweight", "value": 180, "measured_on": "2026-07-01"},
+		{"metric": "bodyweight", "value": 183, "measured_on": "2026-07-20"},
+	} {
+		require.Equal(t, http.StatusCreated, postJSON(t, mux, "/api/v1/measurements", m).Code)
+	}
+	for metric, want := range map[string]string{"deadlift": "worse", "bodyweight": "flat"} {
+		got := decodeTrend(t, getJSON(t, mux, "/api/v1/metrics/"+metric+"/trend").Body)
+		require.NotNil(t, got.Verdict, metric)
+		assert.Equal(t, want, *got.Verdict, metric)
+	}
 
 	// Windowed by ?since — only the two on/after the bound.
 	windowed := decodeTrend(t, getJSON(t, mux, "/api/v1/metrics/5k-time/trend?since=2026-07-15T00:00:00Z").Body)
@@ -295,6 +314,7 @@ func TestMetric_Trend_SeriesAndSummary(t *testing.T) {
 	require.NotNil(t, empty.Points)
 	assert.Len(t, empty.Points, 0)
 	assert.Nil(t, empty.Latest)
+	assert.Nil(t, empty.Verdict)
 
 	// An unknown metric -> 404.
 	assert.Equal(t, http.StatusNotFound, getJSON(t, mux, "/api/v1/metrics/ghost/trend").Code)

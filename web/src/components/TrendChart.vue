@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { changeVerdict, formatValue, type MetricTrend } from '@/api/measurements'
+import { formatValue, type MetricTrend } from '@/api/measurements'
 
 // A self-contained trend card: the metric's latest value, its direction-aware change
 // badge, and an inline SVG line chart of the series. All colors come from theme CSS
@@ -22,7 +22,7 @@ const W = 300
 const H = 90
 const PAD = 10
 
-const verdict = computed(() => changeVerdict(props.trend))
+const verdict = computed(() => props.trend.verdict)
 
 // geometry maps the (oldest-first) points into viewBox space: x spread evenly, y
 // scaled to the value range with padding, inverted (SVG y grows downward). A flat or

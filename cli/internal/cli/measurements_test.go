@@ -39,27 +39,6 @@ func TestPrintMeasurementsTable(t *testing.T) {
 	}
 }
 
-// TestChangeSummary checks the direction-aware verdict: a bigger lift and a smaller
-// 5k time both read as "improved".
-func TestChangeSummary(t *testing.T) {
-	up := changeSummary(api.MetricTrend{Direction: "higher_better", Unit: "lb", Change: ptrFloat(40)})
-	if !strings.Contains(up, "improved") || !strings.Contains(up, "+40") {
-		t.Errorf("higher_better +40 = %q", up)
-	}
-	fasterFive := changeSummary(api.MetricTrend{Direction: "lower_better", Unit: "seconds", Change: ptrFloat(-150)})
-	if !strings.Contains(fasterFive, "improved") || !strings.Contains(fasterFive, "−150") {
-		t.Errorf("lower_better −150 = %q", fasterFive)
-	}
-	worse := changeSummary(api.MetricTrend{Direction: "higher_better", Unit: "lb", Change: ptrFloat(-10)})
-	if !strings.Contains(worse, "worse") {
-		t.Errorf("higher_better −10 = %q", worse)
-	}
-	flat := changeSummary(api.MetricTrend{Direction: "higher_better", Unit: "lb", Change: ptrFloat(0)})
-	if !strings.Contains(flat, "no change") {
-		t.Errorf("zero change = %q", flat)
-	}
-}
-
 func TestPrintTrend(t *testing.T) {
 	var buf bytes.Buffer
 	printTrend(&buf, api.MetricTrend{
@@ -72,7 +51,7 @@ func TestPrintTrend(t *testing.T) {
 		First: ptrFloat(1800), Latest: ptrFloat(1650), Change: ptrFloat(-150), Count: 3,
 	})
 	out := buf.String()
-	for _, want := range []string{"5k-time", "3 readings", "first 1800", "latest 1650", "improved", "2026-07-27"} {
+	for _, want := range []string{"5k-time", "3 readings", "first 1800", "latest 1650", "2026-07-27"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("trend missing %q:\n%s", want, out)
 		}
@@ -171,7 +150,7 @@ func TestPrintStats(t *testing.T) {
 		Sessions: api.SessionStats{Total: 2, Last30Days: 2},
 	})
 	out := buf.String()
-	for _, want := range []string{"Library: 3 movements", "1 favorite", "Sessions: 2 total", "deadlift-working-weight", "225 lb", "improved"} {
+	for _, want := range []string{"Library: 3 movements", "1 favorite", "Sessions: 2 total", "deadlift-working-weight", "225 lb"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("stats missing %q:\n%s", want, out)
 		}

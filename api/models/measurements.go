@@ -116,9 +116,9 @@ type TrendPoint struct {
 }
 
 // MetricTrend is a metric's full series plus the summary numbers a card shows: the
-// first and latest readings and the change between them. Direction lets the client
-// color the change as good or bad without re-deriving the sign. Points is empty for
-// a defined-but-unmeasured metric.
+// first and latest readings, the change between them, and the verdict on that change.
+// Verdict is improved, worse or flat, decided here so every client shows the same
+// answer. Points is empty, and the summary nil, for a defined-but-unmeasured metric.
 type MetricTrend struct {
 	Metric       string       `json:"metric"`
 	Label        string       `json:"label"`
@@ -130,6 +130,7 @@ type MetricTrend struct {
 	First        *float64     `json:"first"`
 	Latest       *float64     `json:"latest"`
 	Change       *float64     `json:"change"`
+	Verdict      *string      `json:"verdict"`
 	Count        int          `json:"count"`
 }
 

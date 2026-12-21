@@ -185,8 +185,9 @@ func printTrend(out io.Writer, t api.MetricTrend) {
 	_ = tw.Flush()
 }
 
-// changeSummary renders the net change with a direction-aware verdict, so a smaller
-// 5k time reads as an improvement even though the number went down.
+// changeSummary renders the net change with the API's verdict on it, so a smaller
+// 5k time reads as improved even though the number went down. A flat verdict, or
+// none, prints the change alone.
 func changeSummary(t api.MetricTrend) string {
 	if t.Change == nil || *t.Change == 0 {
 		return "(no change)"
@@ -198,14 +199,11 @@ func changeSummary(t api.MetricTrend) string {
 		sign = "−"
 		magnitude = -change
 	}
-
-	improved := (change > 0 && t.Direction == "higher_better") ||
-		(change < 0 && t.Direction == "lower_better")
-	verdict := "worse"
-	if improved {
-		verdict = "improved"
+	amount := fmt.Sprintf("%s%s %s", sign, formatValue(magnitude), t.Unit)
+	if t.Verdict == nil || *t.Verdict == "flat" {
+		return "(" + amount + ")"
 	}
-	return fmt.Sprintf("(%s%s %s, %s)", sign, formatValue(magnitude), t.Unit, verdict)
+	return fmt.Sprintf("(%s, %s)", amount, *t.Verdict)
 }
 
 // sparkline renders the value series as block-glyph bars, min→max scaled across the
