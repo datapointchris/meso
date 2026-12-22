@@ -559,6 +559,9 @@ function submitSetEdit() {
 }
 
 .session__back {
+  min-height: var(--touch-target);
+  display: flex;
+  align-items: center;
   color: var(--text-muted);
   font-size: 0.9rem;
 }

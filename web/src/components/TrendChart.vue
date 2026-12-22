@@ -165,7 +165,10 @@ const changeLabel = computed(() => {
 
 // The metric name opens the about panel — a button styled as the heading,
 // so the card keeps one obvious tap target per action without a row of icons.
+// The negative margin lets the target reach into the card's padding and the gap below.
 .trend__name {
+  min-height: var(--touch-target);
+  margin: calc(var(--space-2) * -1) 0;
   padding: 0;
   border: none;
   background: none;
@@ -262,6 +265,8 @@ const changeLabel = computed(() => {
 // The reading count doubles as the way into the readings list, where a number that
 // went in wrong gets corrected.
 .trend__count {
+  min-height: var(--touch-target);
+  margin: calc(var(--space-2) * -1) 0;
   padding: 0;
   border: none;
   background: none;

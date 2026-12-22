@@ -165,6 +165,9 @@ const tabs = [
   }
 
   .topbar__tab {
+    min-height: var(--touch-target);
+    display: flex;
+    align-items: center;
     padding: var(--space-2) var(--space-3);
     border-radius: var(--radius-sm);
     color: var(--text-muted);

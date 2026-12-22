@@ -173,6 +173,7 @@ async function save() {
 }
 
 .field--check {
+  min-height: var(--touch-target);
   flex-direction: row;
   align-items: center;
   gap: var(--space-2);

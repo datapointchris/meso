@@ -522,6 +522,9 @@ function goToWorkout(workoutId: number) {
 }
 
 .detail__back {
+  min-height: var(--touch-target);
+  display: flex;
+  align-items: center;
   color: var(--text-muted);
   font-size: 0.9rem;
 }
@@ -628,6 +631,8 @@ function goToWorkout(workoutId: number) {
   flex: 0 0 auto;
   min-width: 1.5rem;
   height: 1.5rem;
+  // Centers the number on the first line, a control one touch target tall.
+  margin-top: calc((var(--touch-target) - 1.5rem) / 2);
   display: grid;
   place-items: center;
   border-radius: 999px;
@@ -647,6 +652,7 @@ function goToWorkout(workoutId: number) {
 
 .entry__name {
   align-self: flex-start;
+  min-height: var(--touch-target);
   border: none;
   background: transparent;
   padding: 0;
@@ -676,8 +682,8 @@ function goToWorkout(workoutId: number) {
 }
 
 .icon-btn {
-  min-width: 2rem;
-  min-height: 2rem;
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--surface-raised);
@@ -698,6 +704,7 @@ function goToWorkout(workoutId: number) {
 }
 
 .link-btn {
+  min-height: var(--touch-target);
   border: none;
   background: transparent;
   color: var(--accent);

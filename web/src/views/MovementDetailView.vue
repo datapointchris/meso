@@ -380,6 +380,9 @@ async function remove() {
 }
 
 .detail__back {
+  min-height: var(--touch-target);
+  display: flex;
+  align-items: center;
   color: var(--text-muted);
   font-size: 0.9rem;
 }
@@ -522,6 +525,9 @@ async function remove() {
 
 .related__name {
   flex: 1 1 auto;
+  min-height: var(--touch-target);
+  display: flex;
+  align-items: center;
   color: var(--text);
   font-weight: 600;
 }

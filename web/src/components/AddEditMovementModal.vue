@@ -348,6 +348,7 @@ async function save() {
 }
 
 .field--check {
+  min-height: var(--touch-target);
   flex-direction: row;
   align-items: center;
   gap: var(--space-2);
@@ -396,10 +397,11 @@ async function save() {
 }
 
 .muscles__remove {
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
   border: none;
   background: transparent;
   color: var(--text-muted);
-  padding: 0 2px;
 }
 
 .muscles__picker {
@@ -410,6 +412,7 @@ async function save() {
 
 .more-toggle {
   align-self: flex-start;
+  min-height: var(--touch-target);
   border: none;
   background: transparent;
   color: var(--accent);

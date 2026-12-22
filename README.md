@@ -458,8 +458,9 @@ no login page. A read the API answers with 401 sends the browser to the API's lo
 logs it in through the identity provider and brings it back to the page it was on. A write it
 answers with 401 fails instead and says the change was not saved, so nothing is lost silently.
 
-- The minimum interactive target is 44px, the `--touch-target` design variable. The logging screen
-  works one-handed without zoom.
+- Every control is at least 44px tall, the `--touch-target` design variable. The one exception is a
+  link inside a sentence, which keeps the line's height. The logging screen works one-handed without
+  zoom.
 - Layouts are responsive from a phone viewport up, with no horizontal scroll.
 - **Sessions is the first tab and the landing route.** The tabs are Sessions, Workouts, Movements,
   Log and Stats. They render as a top bar on a desktop and a bottom tab bar on a phone. The reason

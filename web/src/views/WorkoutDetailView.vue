@@ -492,6 +492,9 @@ async function startSession() {
 }
 
 .detail__back {
+  min-height: var(--touch-target);
+  display: flex;
+  align-items: center;
   color: var(--text-muted);
   font-size: 0.9rem;
 }
@@ -590,6 +593,8 @@ async function startSession() {
   flex: 0 0 auto;
   min-width: 1.5rem;
   height: 1.5rem;
+  // Centers the number on the first line, a control one touch target tall.
+  margin-top: calc((var(--touch-target) - 1.5rem) / 2);
   display: grid;
   place-items: center;
   border-radius: 999px;
@@ -609,6 +614,7 @@ async function startSession() {
 
 .entry__name {
   align-self: flex-start;
+  min-height: var(--touch-target);
   border: none;
   background: transparent;
   padding: 0;
@@ -638,8 +644,8 @@ async function startSession() {
 }
 
 .icon-btn {
-  min-width: 2rem;
-  min-height: 2rem;
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--surface-raised);
@@ -657,6 +663,12 @@ async function startSession() {
   margin-top: var(--space-2);
   padding-top: var(--space-2);
   border-top: 1px dashed var(--border);
+
+  // Only here: the swap panel also sets a link-btn inside a sentence, and a full
+  // touch target there would push its line apart.
+  .link-btn {
+    min-height: var(--touch-target);
+  }
 }
 
 .link-btn {

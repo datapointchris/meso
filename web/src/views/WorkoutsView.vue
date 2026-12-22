@@ -216,7 +216,7 @@ function onCreated(created: Workout) {
 }
 
 .chip {
-  min-height: 36px;
+  min-height: var(--touch-target);
   padding: 0 var(--space-3);
   border: 1px solid var(--border);
   border-radius: 999px;
