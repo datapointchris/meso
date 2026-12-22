@@ -87,9 +87,9 @@ succeeds.
 ## The grammar
 
 The noun comes first and the verb last: `meso workouts list`, then `meso workouts show 3`. Every
-top-level noun is a training noun. Commands about the software rather than the training live under
-`meso admin`. Every list and show takes `--json`. Any partial command run with no arguments prints
-what comes next, so the tree is walkable without this file.
+top-level noun is a training noun, outside the App section below. Every list and show takes
+`--json`. Any partial command run with no arguments prints what comes next, so the tree is walkable
+without this file.
 
 The root help groups the nouns by what they hold:
 
@@ -536,9 +536,10 @@ with an `OIDC_ISSUER` matching the file's issuer.
 request. So the API's span sits under whatever ran the CLI. The CLI records no spans of its own,
 and its requests to the identity provider carry none of the three.
 
-**`admin` is the namespace for operating the app, as distinct from using it.** Every other
-top-level command is a training noun, which is what lets `meso --help` read as a description of
-the domain. Commands about the software itself go under `admin` instead of diluting that. The
+**`admin` is the namespace for operating the app, as distinct from using it.** Outside the App
+section, every top-level command is a training noun. That is what lets `meso --help` read as a
+description of the domain. Commands that operate the app go under `admin` instead of diluting that.
+The section's other commands set up the CLI on one machine, so they sit at the root beside it. The
 convention is HashiCorp's (`vault operator`, `consul operator`). It is named
 `admin` because "operator" there means cluster and consensus lifecycle, and meso has no cluster.
 
