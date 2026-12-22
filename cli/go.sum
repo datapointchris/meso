@@ -13,8 +13,8 @@ github.com/datapointchris/goclilogin v0.10.0 h1:ZAPgTNAYa5HJmrZhSz9v1JZllyk2Z2gj
 github.com/datapointchris/goclilogin v0.10.0/go.mod h1:v5c/6tsdaSJWZTvdAmFWBn9IIj6L7vwYiz5LwS/Fdic=
 github.com/datapointchris/goselfupdate v0.11.0 h1:aUJ27Cm9ZNGMfC7+kKChBsnm8offBE99wwUa10lFo2w=
 github.com/datapointchris/goselfupdate v0.11.0/go.mod h1:YcgyvM+wH6nh9zo9xioUqTHeH5HTYeCHevv4U+G7INc=
-github.com/datapointchris/gotermstyle v0.6.0 h1:udz3/YAib//g5TUVacfHJaYlbuisyk005JyL5ed4B4c=
-github.com/datapointchris/gotermstyle v0.6.0/go.mod h1:pKINTy5wt7+1No+qXub+BoyOeZiLC/MYunXL/l9i1j4=
+github.com/datapointchris/gotermstyle v0.7.1-0.20261222010403-c8720d4f6649 h1:WDighKZS87GauAAEBmtcYrMWFG8Jj4tDcctGXAfgvBg=
+github.com/datapointchris/gotermstyle v0.7.1-0.20261222010403-c8720d4f6649/go.mod h1:OuBIR4Ra4XKkromjZwcS6KX60HxR9HQGgIjehqI7sK4=
 github.com/go-logr/logr v1.4.4 h1:tG4xh9yMsRCAiodLVTxyrkzSZ9+o0L1Kg/+cPVcbP/8=
 github.com/go-logr/logr v1.4.4/go.mod h1:9T104GzyrTigFIr8wt5mBrctHMim0Nb2HLGrmQ40KvY=
 github.com/go-logr/stdr v1.2.2 h1:hSWxHoqTgW2S2qGc0LTAI563KZ5YKYRhT3MFKZMbjag=

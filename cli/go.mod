@@ -7,7 +7,7 @@ toolchain go1.26.12
 require (
 	github.com/datapointchris/goclikit v0.7.0
 	github.com/datapointchris/goselfupdate v0.11.0
-	github.com/datapointchris/gotermstyle v0.6.0
+	github.com/datapointchris/gotermstyle v0.7.1-0.20261222010403-c8720d4f6649
 	github.com/spf13/cobra v1.10.2
 	github.com/zalando/go-keyring v0.2.8
 	golang.org/x/oauth2 v0.37.0
