@@ -13,9 +13,8 @@ withDefaults(
     confirmLabel?: string
     /** Colors the affirmative button as destructive. */
     danger?: boolean
-    busy?: boolean
   }>(),
-  { confirmLabel: 'Confirm', danger: false, busy: false },
+  { confirmLabel: 'Confirm', danger: false },
 )
 const emit = defineEmits<{ confirm: []; cancel: [] }>()
 </script>
@@ -37,9 +36,8 @@ const emit = defineEmits<{ confirm: []; cancel: [] }>()
         type="button"
         class="btn"
         :class="danger ? 'btn--danger' : 'btn--accent'"
-        :disabled="busy"
         @click="emit('confirm')">
-        {{ busy ? 'Working…' : confirmLabel }}
+        {{ confirmLabel }}
       </button>
     </div>
   </ModalShell>
@@ -79,10 +77,6 @@ const emit = defineEmits<{ confirm: []; cancel: [] }>()
   &--danger {
     border-color: var(--negative);
     color: var(--negative);
-  }
-
-  &:disabled {
-    opacity: 0.6;
   }
 }
 </style>

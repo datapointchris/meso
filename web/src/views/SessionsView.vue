@@ -5,9 +5,11 @@ import { sessionsApi, setCount, isInProgress, type Session } from '@/api/session
 import { dayWindow } from '@/api/window'
 import type { Workout } from '@/api/workouts'
 import { ApiError } from '@/api/client'
+import { useConfirm } from '@/composables/useConfirm'
 import DateField from '@/components/DateField.vue'
 import StartSessionSheet from '@/components/StartSessionSheet.vue'
-import ConfirmDialog from '@/components/ConfirmDialog.vue'
+
+const { ask } = useConfirm()
 
 // The app's front door. Opening meso almost always means training, so the first thing
 // on screen is the way into a session: resume the one already going, or start a new one.
@@ -19,8 +21,6 @@ const loading = ref(true)
 const error = ref('')
 const starting = ref(false)
 const showStart = ref(false)
-const pendingDelete = ref<Session | null>(null)
-const deleting = ref(false)
 
 // Server-side date filtering (the API owns the params), one definition shared with
 // the CLI. The pickers hold days, and both days are inside the window.
@@ -64,18 +64,19 @@ async function start(body: { workout_id?: number }) {
   }
 }
 
-async function confirmDelete() {
-  const target = pendingDelete.value
-  if (!target || deleting.value) return
-  deleting.value = true
+async function remove(target: Session) {
+  const ok = await ask({
+    title: 'Delete session',
+    message: `Delete the ${sessionLabel(target).toLowerCase()} from ${target.performed_on}? Everything logged in it goes too.`,
+    confirmLabel: 'Delete',
+    danger: true,
+  })
+  if (!ok) return
   try {
     await sessionsApi.remove(target.id)
     sessions.value = sessions.value.filter((s) => s.id !== target.id)
-    pendingDelete.value = null
   } catch (e) {
     error.value = e instanceof ApiError ? e.message : 'Failed to delete the session.'
-  } finally {
-    deleting.value = false
   }
 }
 
@@ -184,7 +185,7 @@ function summary(s: Session): string {
           type="button"
           class="card__delete"
           :aria-label="`Delete the session on ${s.performed_on}`"
-          @click="pendingDelete = s">
+          @click="remove(s)">
           ✕
         </button>
       </li>
@@ -196,16 +197,6 @@ function summary(s: Session): string {
       @programmed="(w: Workout) => start({ workout_id: w.id })"
       @free-form="start({})"
       @close="showStart = false" />
-
-    <ConfirmDialog
-      v-if="pendingDelete"
-      title="Delete session"
-      :message="`Delete the ${sessionLabel(pendingDelete).toLowerCase()} from ${pendingDelete.performed_on}? Everything logged in it goes too.`"
-      confirm-label="Delete"
-      danger
-      :busy="deleting"
-      @confirm="confirmDelete"
-      @cancel="pendingDelete = null" />
   </section>
 </template>
 
