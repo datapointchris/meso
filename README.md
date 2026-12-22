@@ -682,9 +682,13 @@ The web container is Caddy. It serves the SPA with a fallback to `index.html`, a
 API shuts down gracefully on SIGTERM and writes structured JSON logs to stdout.
 
 With a collector set, every request but the health probe gets a server span. It continues the
-trace the request's `traceparent` names, and carries each `baggage` member as an attribute. It is
-named `{method} {route}`, such as `GET /api/v1/sessions/{id}`. It carries each record the path
-names, such as `meso.session.id`, and the caller as `enduser.id` and `meso.oauth.client_id`.
+trace the request's `traceparent` names, and carries each `baggage` member as an attribute. A
+request that reaches a route has its span named `{method} {route}`, such as
+`GET /api/v1/sessions/{id}`. Under `/api/v1/` that span also carries each record the path names,
+such as `meso.session.id`, and the caller as `enduser.id` and `meso.oauth.client_id`. A request
+refused before it reaches a route, such as one with no credential, has a span named for its method
+alone. That span carries neither a record nor a caller, so its `url.path` is what says where it was
+going.
 
 ## Out of scope
 
