@@ -104,10 +104,11 @@ describe('sessionsApi', () => {
     expect(fetchMock.mock.calls[0][0]).toContain('unfinished=true')
   })
 
-  it('encodes the session id in the path', async () => {
-    fetchMock.mockResolvedValue(jsonResponse({ id: 'a b', movements: [] }))
-    await sessionsApi.get('a b')
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/sessions/a%20b')
+  it('keeps a session id holding a slash as one path segment', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ id: 'a/b', movements: [] }))
+    await sessionsApi.get('a/b')
+    const segments = (fetchMock.mock.calls[0][0] as string).split('/').map(decodeURIComponent)
+    expect(segments).toEqual(['', 'api', 'v1', 'sessions', 'a/b'])
   })
 
   it('throws a typed ApiError carrying the server message on non-2xx', async () => {

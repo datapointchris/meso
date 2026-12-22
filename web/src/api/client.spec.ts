@@ -44,7 +44,9 @@ describe('request', () => {
     void first.get('/movements')
     await new Promise((settled) => setTimeout(settled, 0))
     expect(assign).toHaveBeenCalledTimes(1)
-    expect(assign).toHaveBeenCalledWith('/api/auth/login?return_to=%2Fsessions%2F3')
+    const login = new URL(assign.mock.calls[0][0] as string, 'http://meso.test')
+    expect(login.pathname).toBe('/api/auth/login')
+    expect(login.searchParams.get('return_to')).toBe('/sessions/3')
 
     const second = await page()
     void second.get('/cycles')
