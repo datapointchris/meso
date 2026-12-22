@@ -291,8 +291,8 @@ func newSessionsFinishCommand() *cobra.Command {
 		Use:   "finish <id>",
 		Short: "End a session and fill in its duration",
 		Long: "Mark training over. The duration is worked out from when the session started,\n" +
-			"so it never has to be typed, and the session stops being the one offered to\n" +
-			"resume. This says nothing about whether the plan was completed — a session\n" +
+			"unless one was already entered, and the session stops being the one offered\n" +
+			"to resume. This says nothing about whether the plan was completed — a session\n" +
 			"finished two movements in is a finished session. Safe to run twice.",
 		Example: "  meso sessions finish 018f...",
 		Args:    cobra.ExactArgs(1),

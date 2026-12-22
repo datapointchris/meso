@@ -320,10 +320,10 @@ not call for, or skipping something it did, is part of what happened. Editing th
 would rewrite the plan of every session ever run from it.
 
 **`finished_at` separates training happening now from history.** Finishing fills in
-`duration_minutes` from when the session started, so the duration is never typed. It is also what
-lets the app offer to resume. Finishing twice keeps the first timestamp. Finishing means "I am done
-training", not "I completed the plan". Nothing compares it to the targets. A session finished two
-movements in is a finished session.
+`duration_minutes` from when the session started, unless a duration was already entered. So typing
+one is optional. `finished_at` is also what lets the app offer to resume. Finishing twice keeps the
+first timestamp. Finishing means "I am done training", not "I completed the plan". Nothing compares
+it to the targets. A session finished two movements in is a finished session.
 
 Session detail embeds each entry's `previous`: the last set of the most recent performed entry for
 that movement, strictly before this session. An entry qualifies only if it is done and has sets
