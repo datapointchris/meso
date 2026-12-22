@@ -49,7 +49,7 @@ curl localhost:8088/health                                                      
 ```
 
 Then browse to `http://localhost:8080`. Caddy serves the SPA there and proxies `/api/*` to the API
-on 8088. Postgres listens on 5459. The API runs with `ENV=development`, which checks no credential
+on 8088. Postgres listens on 5459. The API runs with `MESO_ENV=development`, which checks no credential
 and treats every request as the admin.
 
 The seed is its own step because migrations carry no content. It inserts the lookup vocabularies
@@ -608,7 +608,7 @@ Health answers 503 when Postgres fails, so an orchestrator sees the outage. The 
 CLI reads before it holds a token, and the API serves it only while `PUBLIC_URL` is set.
 `/api/auth/login` and `/api/auth/callback` are what a browser reaches before it holds a session.
 
-With `ENV=development` none of this runs. Every request is accepted and placed in the admin group.
+With `MESO_ENV=development` none of this runs. Every request is accepted and placed in the admin group.
 
 ## Deployment — images are pulled, never built on the host
 
@@ -653,19 +653,19 @@ and `OTEL_EXPORTER_OTLP_ENDPOINT` inline, so a deployment edits them there. The 
 
 | Variable | What it sets |
 | --- | --- |
-| `DATABASE_URL` | the server's Postgres connection, logged in as the role holding DML and no DDL |
-| `MIGRATION_DATABASE_URL` | the owner's connection. The migrations and `meso-seed` use it. Unset, both use `DATABASE_URL`, and the API warns that its pool can change the schema |
-| `ENV` | `development` accepts every request unauthenticated; any other value enforces auth |
+| `POSTGRES_HOST` | the database server. Unset, the API connects to the dev stack on `localhost:5459` |
+| `POSTGRES_PORT` | its port, 5432 by default |
+| `POSTGRES_DB` | the database's name |
+| `POSTGRES_USERNAME`, `POSTGRES_PASSWORD` | the server's login, a role holding DML and no DDL |
+| `POSTGRES_OWNER_USERNAME`, `POSTGRES_OWNER_PASSWORD` | the owner's login. The migrations and `meso-seed` use it. Unset, both use the server's login, and the API warns that its pool can change the schema |
+| `MESO_ENV` | `development` accepts every request unauthenticated; any other value enforces auth. `production` by default |
 | `OIDC_ISSUER` | the identity provider whose JWKS signs the CLI's tokens, and which logs the browser in |
-| `CLI_CLIENT_ID_PREFIX` | the `client_id` prefix a token must carry, `meso-cli-` by default |
-| `WEB_CLIENT_ID` | the confidential client the API logs browsers in as, `meso-web` by default |
-| `WEB_CLIENT_SECRET` | that client's secret; production refuses to start without it |
+| `MESO_CLI_CLIENT_ID_PREFIX` | the `client_id` prefix a token must carry, `meso-cli-` by default |
+| `MESO_WEB_CLIENT_ID` | the confidential client the API logs browsers in as, `meso-web` by default |
+| `MESO_WEB_CLIENT_SECRET` | that client's secret; production refuses to start without it |
 | `PUBLIC_URL` | the address the edge serves the API at; the metadata names it, a CLI refuses it unless it matches exactly, and the browser login's callback is under it. Production refuses to start without it |
 | `PORT` | the listen port, 8088 by default |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | the OTLP/HTTP collector each request's span goes to. Unset, the API exports nothing. The SDK's other `OTEL_*` variables apply as the SDK documents them |
-
-**Set `ENV` in the env file.** Its default is `development`, which accepts every request
-unauthenticated.
 
 The edge in front of the web container has two duties:
 

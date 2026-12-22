@@ -1,6 +1,6 @@
 # Local development stack — builds images from local source instead of pulling
-# from ghcr.io, and uses inline credentials. The API runs in ENV=development, so
-# it is NOT gated by Authelia (the edge is only in front of production). Every
+# from ghcr.io, and uses inline credentials. The API runs in MESO_ENV=development,
+# so it is NOT gated by Authelia (the edge is only in front of production). Every
 # port is published on 127.0.0.1 alone, so only this machine reaches the
 # unauthenticated API and the fixture logins. A short `8088:8088` would bind
 # every interface, and Docker's own firewall rules sit ahead of a host firewall.
@@ -41,10 +41,14 @@ services:
     build:
       context: ./api
     environment:
-      DATABASE_URL: postgres://meso_app:meso_app@postgres:5432/meso?sslmode=disable
-      MIGRATION_DATABASE_URL: postgres://meso:meso@postgres:5432/meso?sslmode=disable
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: meso
+      POSTGRES_USERNAME: meso_app
+      POSTGRES_PASSWORD: meso_app
+      POSTGRES_OWNER_USERNAME: meso
+      POSTGRES_OWNER_PASSWORD: meso
       PORT: '8088'
-      ENV: development
+      MESO_ENV: development
       PUBLIC_URL: http://localhost:8088
     ports:
       - '127.0.0.1:8088:8088'

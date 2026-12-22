@@ -4,9 +4,8 @@
 // on every deploy against a live, populated DB — it only ever ensures the backbone
 // exists, never touching content. This is NOT a migration: it carries data, which
 // must never ride the goose ledger. The API applies migrations on startup, then
-// this runs as the owner role the migrations use:
-//
-//	MIGRATION_DATABASE_URL=postgres://... go run ./cmd/seed
+// this runs as the owner role the migrations use, which POSTGRES_OWNER_USERNAME
+// and POSTGRES_OWNER_PASSWORD name.
 //
 // Scope is deliberately minimal — only the categoricals with no CLI verb behind
 // them: every vocabulary table in `lookups` below, and the muscle catalog in
@@ -55,10 +54,13 @@ func main() {
 // error and main exits, so `defer pool.Close()` runs on every seeding error
 // path, the ones that most need it.
 func run() error {
-	cfg := config.Load()
+	cfg, err := config.Load()
+	if err != nil {
+		return err
+	}
 	ctx := context.Background()
 
-	pool, err := database.NewPool(ctx, cfg.MigrationDatabaseURL)
+	pool, err := database.NewPool(ctx, cfg.OwnerDatabaseURL)
 	if err != nil {
 		return fmt.Errorf("database pool: %w", err)
 	}

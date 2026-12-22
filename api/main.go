@@ -28,16 +28,20 @@ import (
 )
 
 func main() {
-	cfg := config.Load()
-
 	// Structured JSON logs to stdout, so a log collector reading container
 	// stdout can query their fields as labels.
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo})))
 
+	cfg, err := config.Load()
+	if err != nil {
+		slog.Error("settings", "err", err)
+		os.Exit(1)
+	}
+
 	ctx := context.Background()
 
 	// Migrations need a database/sql driver, not pgxpool — goose's contract.
-	migrateDB, err := sql.Open("pgx", cfg.MigrationDatabaseURL)
+	migrateDB, err := sql.Open("pgx", cfg.OwnerDatabaseURL)
 	if err != nil {
 		slog.Error("open db for migration", "err", err)
 		os.Exit(1)
@@ -51,7 +55,7 @@ func main() {
 		os.Exit(1)
 	}
 	_ = migrateDB.Close()
-	slog.Info("migrations applied", "role", database.Role(cfg.MigrationDatabaseURL))
+	slog.Info("migrations applied", "role", database.Role(cfg.OwnerDatabaseURL))
 
 	pool, err := database.NewPool(ctx, cfg.DatabaseURL)
 	if err != nil {
@@ -60,8 +64,8 @@ func main() {
 	}
 	defer pool.Close()
 	slog.Info("connected to database", "role", pool.Config().ConnConfig.User)
-	if cfg.MigrationDatabaseURL == cfg.DatabaseURL {
-		slog.Warn("MIGRATION_DATABASE_URL is unset, so the server's pool logs in as the role that migrates, and holds its DDL")
+	if cfg.OwnerDatabaseURL == cfg.DatabaseURL {
+		slog.Warn("POSTGRES_OWNER_USERNAME is unset, so the server's pool logs in as the role that migrates, and holds its DDL")
 	}
 
 	var metadata http.Handler
@@ -154,7 +158,7 @@ func main() {
 // reads the provider.
 func browserSessions(cfg *config.Config, pool *pgxpool.Pool) (*gobrowserlogin.Connecting, error) {
 	if cfg.PublicURL == "" || cfg.WebClientSecret == "" {
-		return nil, errors.New("PUBLIC_URL and WEB_CLIENT_SECRET must both be set: the login's callback is under the one, and the API authenticates to the provider with the other")
+		return nil, errors.New("PUBLIC_URL and MESO_WEB_CLIENT_SECRET must both be set: the login's callback is under the one, and the API authenticates to the provider with the other")
 	}
 	return gobrowserlogin.NewConnecting(gobrowserlogin.Config{
 		Issuer:       cfg.OIDCIssuer,
