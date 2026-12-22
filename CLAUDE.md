@@ -31,7 +31,8 @@ lives in `cmd/seed`. Handler tests are testcontainers-backed (`handlers/main_tes
 goclilogin's `LoadDeployment`, and `Login()` mapping that onto goclilogin) →
 `internal/api` (typed REST client over the wire contract) → `internal/cli` (cobra command
 tree). Resource commands live one file per resource under `internal/cli`, each with a
-matching `internal/api/<resource>.go` client.
+matching `internal/api/<resource>.go` client. `metrics` and `stats` are the exceptions: their
+client methods sit beside the readings they describe, in `internal/api/measurements.go`.
 
 Top-level commands are **training nouns**, outside the App section, so `--help` reads as the
 domain rather than as plumbing. Operating the app itself goes under `admin`
