@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -39,20 +40,22 @@ func runMeso(t *testing.T, args ...string) (stdout string, err error) {
 	return out.String(), err
 }
 
-// A machine with no config file gets the file's path and the command that
-// writes it, and exits 1 without consulting the keychain.
-func TestAuthStatus_WithNoConfigFileNamesItAndTheLogin(t *testing.T) {
+// A machine with no config file is reported as unconfigured, with the path the
+// file belongs at, and exits 1.
+func TestAuthStatus_WithNoConfigFileReportsUnconfiguredAndThePath(t *testing.T) {
 	configHome := isolateAuth(t)
 
-	stdout, err := runMeso(t, "auth", "status")
+	stdout, err := runMeso(t, "auth", "status", "--json")
 	var ec exitCode
 	if !errors.As(err, &ec) || ec != 1 {
 		t.Fatalf("want exitCode(1), got %T: %v", err, err)
 	}
-	for _, want := range []string{filepath.Join(configHome, "meso", "config.toml"), "meso auth login <url>", "(not set)"} {
-		if !strings.Contains(stdout, want) {
-			t.Errorf("status missing %q:\n%s", want, stdout)
-		}
+	var got statusReport
+	if err := json.Unmarshal([]byte(stdout), &got); err != nil {
+		t.Fatalf("status --json is not JSON: %v\n%s", err, stdout)
+	}
+	if want := (statusReport{ConfigFile: filepath.Join(configHome, "meso", "config.toml")}); got != want {
+		t.Errorf("status = %+v, want %+v", got, want)
 	}
 }
 

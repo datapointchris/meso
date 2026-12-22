@@ -62,8 +62,12 @@ func TestPrintCycleDetail(t *testing.T) {
 	}
 	// The entry id drives `cycles workouts edit/rm`; the workout id drives
 	// `workouts show`. Both have to be typeable off the row.
-	if !strings.Contains(out, "4      Base Week (#7)") {
-		t.Errorf("row is missing an entry id or a workout id:\n%s", out)
+	row := findLine(t, out, "Base Week")
+	if entryID := strings.Fields(row)[0]; entryID != "4" {
+		t.Errorf("row should start with the entry id, got %q in %q", entryID, row)
+	}
+	if !strings.Contains(row, "Base Week (#7)") {
+		t.Errorf("row is missing the workout id: %q", row)
 	}
 	t.Logf("cycle detail:\n%s", out)
 }
