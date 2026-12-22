@@ -268,9 +268,10 @@ func newMovementsShowCommand() *cobra.Command {
 			"an exact name wins outright, and a partial name resolves when it matches\n" +
 			"one movement. A name matching several comes back as one ready-to-run\n" +
 			"command per match; a name matching none offers to create it.\n\n" +
-			"`edit` and `delete` still take an id. A name is accepted where a command\n" +
-			"reads and never where it writes, because a name that narrows to the wrong\n" +
-			"movement costs a wrong screen on a read and a wrong row on a write.",
+			"`edit` and `delete` still take an id. A movement's name is accepted where\n" +
+			"a command reads and never where it writes, because a name that narrows to\n" +
+			"the wrong movement costs a wrong screen on a read and a wrong row on a\n" +
+			"write.",
 		Example: "  meso movements show 1\n  meso movements show \"front squat\"\n  meso movements show squat --json",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {

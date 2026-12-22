@@ -108,10 +108,10 @@ func newWorkoutsShowCommand() *cobra.Command {
 			"an exact name wins outright, and a partial name resolves when it matches\n" +
 			"one workout. A name matching several comes back as one ready-to-run\n" +
 			"command per match; a name matching none offers to create it.\n\n" +
-			"`edit`, `delete` and the `movements` verbs still take an id. A name is\n" +
-			"accepted where a command reads and never where it writes, because a name\n" +
-			"that narrows to the wrong workout costs a wrong screen on a read and a\n" +
-			"wrong row on a write.\n\n" +
+			"`edit`, `delete` and the `movements` verbs still take an id. A workout's\n" +
+			"name is accepted where a command reads and never where it writes, because\n" +
+			"a name that narrows to the wrong workout costs a wrong screen on a read\n" +
+			"and a wrong row on a write.\n\n" +
 			"--detailed trades the movement table for a block per entry, carrying the\n" +
 			"movement's kind, equipment, muscles and form cues. The how-to and common\n" +
 			"faults stay in `meso movements show`, whose id every block prints.",

@@ -99,11 +99,12 @@ The root help groups the nouns by what they hold:
 - **Review** — `stats`, `review`. Reads across everything above.
 - **App** — `admin`, `auth`, `config`, `update`, `completion`. The software, not the training.
 
-A name is accepted where a command reads and never where it writes. `show` on movements, workouts
-and cycles takes an id or a name. `edit`, `delete` and the composition verbs take ids. A name
+On movements, workouts and cycles, a name is accepted where a command reads and never where it
+writes. `show` takes an id or a name. `edit`, `delete` and the composition verbs take ids. A name
 that narrows to the wrong record costs a wrong screen on a read and a wrong row on a write. A name
 matching several records prints one ready-to-run command per match, and `--json` returns the same
-candidates as data.
+candidates as data. A metric has no id. Its name is its key, so every command takes that name
+exactly, on a read and a write alike.
 
 Exit status is 0 on success, 1 on a runtime failure and 2 on a usage mistake. `--no-input` never
 prompts. It fails instead, naming the flag that would have answered.

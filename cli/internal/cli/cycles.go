@@ -98,9 +98,9 @@ func newCyclesShowCommand() *cobra.Command {
 			"an exact name wins outright, and a partial name resolves when it matches\n" +
 			"one cycle. A name matching several comes back as one ready-to-run\n" +
 			"command per match; a name matching none offers to create it.\n\n" +
-			"`edit`, `delete` and the `workouts` verbs still take an id. A name is\n" +
-			"accepted where a command reads and never where it writes, because a name\n" +
-			"that narrows to the wrong cycle costs a wrong screen on a read and a\n" +
+			"`edit`, `delete` and the `workouts` verbs still take an id. A cycle's name\n" +
+			"is accepted where a command reads and never where it writes, because a\n" +
+			"name that narrows to the wrong cycle costs a wrong screen on a read and a\n" +
 			"wrong row on a write.",
 		Example: "  meso cycles show 1\n  meso cycles show \"winter strength\"\n  meso cycles show 1 --json",
 		Args:    cobra.ExactArgs(1),
