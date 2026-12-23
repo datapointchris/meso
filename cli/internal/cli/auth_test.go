@@ -6,7 +6,6 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 
@@ -60,7 +59,7 @@ func TestAuthStatus_WithNoConfigFileReportsUnconfiguredAndThePath(t *testing.T) 
 }
 
 // Where every command is pointed is meso's own file under XDG_CONFIG_HOME.
-func TestAuthStatus_PrintsWhatTheConfigFileSays(t *testing.T) {
+func TestAuthStatus_ReportsWhatTheConfigFileSays(t *testing.T) {
 	configHome := isolateAuth(t)
 	path := filepath.Join(configHome, "meso", "config.toml")
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
@@ -73,11 +72,20 @@ func TestAuthStatus_PrintsWhatTheConfigFileSays(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	stdout, _ := runMeso(t, "auth", "status")
-	for _, want := range []string{"https://meso.example.com", "https://auth.example.com", "meso-cli-workstation", path} {
-		if !strings.Contains(stdout, want) {
-			t.Errorf("status missing %q:\n%s", want, stdout)
-		}
+	stdout, _ := runMeso(t, "auth", "status", "--json")
+	var got statusReport
+	if err := json.Unmarshal([]byte(stdout), &got); err != nil {
+		t.Fatalf("status --json is not JSON: %v\n%s", err, stdout)
+	}
+	want := statusReport{
+		Configured: true,
+		ConfigFile: path,
+		API:        "https://meso.example.com",
+		ClientID:   "meso-cli-workstation",
+		Issuer:     "https://auth.example.com",
+	}
+	if got != want {
+		t.Errorf("status = %+v, want %+v", got, want)
 	}
 }
 
