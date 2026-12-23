@@ -1,13 +1,13 @@
-package main
+package lookups
 
 import "meso/api/models"
 
-// muscleCatalog is the muscle lookup: every muscle a movement can tag, grouped by
+// muscles is the muscle catalog: every muscle a movement can tag, grouped by
 // region. region drives coarse filtering ("posterior chain") and a future body
 // map. This is reference data with no CLI verb behind it, so — unlike metrics and
-// movements, which are content loaded through the `meso` CLI — it lives in the seed
-// alongside the vocabulary lookups.
-var muscleCatalog = []models.Muscle{
+// movements, which are content loaded through the `meso` CLI — it is seeded
+// alongside the vocabularies.
+var muscles = []models.Muscle{
 	{Name: "chest", Region: "anterior"},
 	{Name: "front_delts", Region: "anterior"},
 	{Name: "quads", Region: "anterior"},

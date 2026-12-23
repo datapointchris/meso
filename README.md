@@ -445,8 +445,9 @@ same either way. The app's exclusion list applies to its own internals.
 - Migrations are goose DDL, applied when the API starts. No content rides them.
 
 **The seed carries only the foreign-key backbone.** `cmd/seed` writes the lookups no CLI verb
-writes, and the muscle catalog. It runs after every deploy, idempotently, so no fresh environment
-comes up unable to write. Everything else is content loaded through the CLI (`meso metrics
+writes, and the muscle catalog. `api/lookups` holds the rows, and the handler tests write the same
+ones. The seed runs after every deploy, idempotently, so no fresh environment comes up unable to
+write. Everything else is content loaded through the CLI (`meso metrics
 define`, `meso movements create`, `meso workouts create`, `meso cycles create`). That exercises the
 real API write path. The rule: an entity with a CLI verb is imported, never seeded.
 

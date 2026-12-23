@@ -22,8 +22,9 @@ The CLI's natural sibling is the API (shared REST contract), not the Vue fronten
 
 A resource flows through `models/` (wire structs + Create/Update/Filter shapes) →
 `repository/` (all pgx SQL) → `handlers/` (HTTP, maps repo errors to status codes) →
-routes in `handlers/router.go`. `migrations/` holds goose DDL only; data
-lives in `cmd/seed`. Handler tests are testcontainers-backed (`handlers/main_test.go`).
+routes in `handlers/router.go`. `migrations/` holds goose DDL only; the
+lookup rows live in `lookups/`, and `cmd/seed` writes them. Handler tests are
+testcontainers-backed (`handlers/main_test.go`) and write the same rows.
 
 ### CLI layering
 

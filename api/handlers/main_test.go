@@ -28,6 +28,7 @@ import (
 
 	"meso/api/database"
 	"meso/api/handlers"
+	"meso/api/lookups"
 )
 
 // appDatabaseURL is the meso_app login every test's pool uses, as the server's
@@ -67,8 +68,8 @@ func mustPrepare(ownerURL, appURL string) {
 	if err := runMigrations(ownerURL); err != nil {
 		log.Fatalf("migrating test database: %v", err)
 	}
-	if err := seedTestLookups(ownerURL); err != nil {
-		log.Fatalf("seeding test lookups: %v", err)
+	if err := seedLookups(ownerURL); err != nil {
+		log.Fatalf("seeding lookups: %v", err)
 	}
 	if err := checkBrowserSessionTables(appURL); err != nil {
 		log.Fatalf("checking the browser session tables against gobrowserlogin: %v", err)
@@ -139,57 +140,21 @@ func checkBrowserSessionTables(databaseURL string) error {
 	return err
 }
 
-// seedTestLookups loads the categorical vocabulary the handler tests need. It
-// mirrors cmd/seed but stays local so the tests never depend on the seed binary.
-// Idempotent, so re-running against a provided TEST_DATABASE_URL is safe.
-func seedTestLookups(databaseURL string) error {
-	db, err := sql.Open("pgx", databaseURL)
+// seedLookups writes the lookup rows cmd/seed writes to a deployment. They are
+// upserts, so re-running against a provided TEST_DATABASE_URL is safe.
+func seedLookups(databaseURL string) error {
+	ctx := context.Background()
+	pool, err := database.NewPool(ctx, databaseURL)
 	if err != nil {
 		return err
 	}
-	defer func() { _ = db.Close() }()
-	ctx := context.Background()
+	defer pool.Close()
 
-	kinds := []string{"exercise", "stretch", "yoga_pose"}
-	for _, k := range kinds {
-		if _, err := db.ExecContext(ctx, `INSERT INTO movement_kinds (name) VALUES ($1) ON CONFLICT DO NOTHING`, k); err != nil {
-			return err
-		}
+	if _, err := lookups.SeedVocabularies(ctx, pool); err != nil {
+		return err
 	}
-	relationshipKinds := []string{"alternate", "antagonist", "progression", "regression", "see_also"}
-	for _, k := range relationshipKinds {
-		if _, err := db.ExecContext(ctx, `INSERT INTO relationship_kinds (name) VALUES ($1) ON CONFLICT DO NOTHING`, k); err != nil {
-			return err
-		}
-	}
-	cycleStatuses := []string{"planned", "active", "paused", "completed"}
-	for _, s := range cycleStatuses {
-		if _, err := db.ExecContext(ctx, `INSERT INTO cycle_statuses (name) VALUES ($1) ON CONFLICT DO NOTHING`, s); err != nil {
-			return err
-		}
-	}
-	setKinds := []string{"working", "warmup", "amrap", "drop", "failure"}
-	for _, k := range setKinds {
-		if _, err := db.ExecContext(ctx, `INSERT INTO set_kinds (name) VALUES ($1) ON CONFLICT DO NOTHING`, k); err != nil {
-			return err
-		}
-	}
-	loadModes := []string{"weighted", "bodyweight", "timed", "assisted"}
-	for _, m := range loadModes {
-		if _, err := db.ExecContext(ctx, `INSERT INTO load_modes (name) VALUES ($1) ON CONFLICT DO NOTHING`, m); err != nil {
-			return err
-		}
-	}
-	muscles := map[string]string{
-		"chest": "anterior", "triceps": "arms", "quads": "anterior",
-		"hamstrings": "posterior", "glutes": "posterior", "shoulders": "shoulders",
-	}
-	for name, region := range muscles {
-		if _, err := db.ExecContext(ctx, `INSERT INTO muscles (name, region) VALUES ($1, $2) ON CONFLICT DO NOTHING`, name, region); err != nil {
-			return err
-		}
-	}
-	return nil
+	_, err = lookups.SeedMuscles(ctx, pool)
+	return err
 }
 
 // setupTestDB returns a meso_app pool against the shared test database and
