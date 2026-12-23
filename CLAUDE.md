@@ -54,9 +54,10 @@ failure at all. `resolveIDOrName` in `internal/cli/helpers.go` is the pattern. I
 docstring, and those of the helpers it calls, say how the menu, its exit status and its
 `--json` form are built.
 
-**It reaches `show` on movements, workouts and cycles, and nothing else yet.** Every other
-verb returns plain errors through `handleAPIError`, and widening it belongs
-in `goclikit` rather than here — so treat this as describing three commands, not the CLI.
+**The computed menu reaches `show` on movements, workouts and cycles, and nothing else yet.**
+Widening it belongs in `goclikit` rather than here. Under every other verb, a 404 prints the
+server's message and the noun's recovery commands. `withNotFoundHints` in `internal/cli/notfound.go`
+registers those commands on each noun. Other failures return plain errors through `handleAPIError`.
 
 **On those three, a name is accepted where a command reads and never where it writes.** `show`
 resolves `<id-or-name>`; `edit`, `delete` and the composition verbs take ids. A fuzzy match that
