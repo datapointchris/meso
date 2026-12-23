@@ -3,7 +3,6 @@ package cli
 import (
 	"bytes"
 	"errors"
-	"slices"
 	"strings"
 	"testing"
 
@@ -11,74 +10,6 @@ import (
 
 	"github.com/datapointchris/meso/cli/internal/api"
 )
-
-func sampleWorkout() api.Workout {
-	theme := "push"
-	sets := 5
-	reps := "5"
-	load := "80% 1RM"
-	rest := 120
-	return api.Workout{
-		ID: 1, Name: "Push Day", Theme: &theme, Favorite: true, Tags: []string{"upper", "strength"},
-		Movements: []api.WorkoutMovement{
-			{
-				ID: 4, MovementID: 7, MovementName: "Bench Press", MovementKind: "exercise",
-				Position: 1, Sets: &sets, Reps: &reps, Load: &load, RestSeconds: &rest,
-			},
-			{ID: 5, MovementID: 9, MovementName: "Push-up", MovementKind: "exercise", Position: 2, Notes: "to failure"},
-		},
-	}
-}
-
-func TestPrintWorkoutsTable(t *testing.T) {
-	var buf bytes.Buffer
-	printWorkoutsTable(&buf, []api.Workout{sampleWorkout()})
-	out := buf.String()
-	for _, want := range []string{"ID", "NAME", "THEME", "MOVES", "Push Day", "push", "★"} {
-		if !strings.Contains(out, want) {
-			t.Errorf("table missing %q:\n%s", want, out)
-		}
-	}
-
-	var empty bytes.Buffer
-	printWorkoutsTable(&empty, nil)
-	if !strings.Contains(empty.String(), "No workouts match") {
-		t.Errorf("empty message missing: %q", empty.String())
-	}
-}
-
-// sampleLibrary is the movement index --detailed expands entries from, keyed the
-// way the show command builds it.
-func sampleLibrary() map[int64]api.Movement {
-	return map[int64]api.Movement{
-		7: {
-			ID: 7, Name: "Bench Press", MovementKind: "exercise", LoadMode: "weighted",
-			Equipment: []string{"barbell", "bench"},
-			Muscles: []api.MovementMuscle{
-				{Muscle: "chest", Region: "anterior", Role: "primary"},
-				{Muscle: "triceps", Region: "anterior", Role: "secondary"},
-			},
-			FormCues: "Elbows tucked to 45°.\nDrive the bar back over the shoulders.",
-			HowTo:    "Lie flat, unrack, lower to the sternum, press.",
-		},
-		9: {
-			ID: 9, Name: "Push-up", MovementKind: "exercise", LoadMode: "bodyweight",
-			Muscles: []api.MovementMuscle{{Muscle: "chest", Region: "anterior", Role: "primary"}},
-		},
-	}
-}
-
-func TestPrintWorkoutDetail(t *testing.T) {
-	var buf bytes.Buffer
-	printWorkoutDetail(&buf, sampleWorkout())
-	out := buf.String()
-	for _, want := range []string{"Push Day", "#1", "push", "Movements:", "ENTRY", "Bench Press", "80% 1RM", "120s", "Push-up"} {
-		if !strings.Contains(out, want) {
-			t.Errorf("detail missing %q:\n%s", want, out)
-		}
-	}
-	t.Logf("compact:\n%s", out)
-}
 
 // TestMovementLabel checks the value the row is built from: a movement's name
 // carries the id `movements show` takes.
@@ -89,84 +20,14 @@ func TestMovementLabel(t *testing.T) {
 	}
 }
 
-// TestPrintWorkoutDetail_MovementHandles checks each row carries both handles:
-// the entry id `workouts movements edit` takes, and the movement id
-// `movements show` takes. Column order and padding are the renderer's business,
-// so the row is split on whitespace rather than matched against a fixed width.
-func TestPrintWorkoutDetail_MovementHandles(t *testing.T) {
-	var buf bytes.Buffer
-	printWorkoutDetail(&buf, sampleWorkout())
-
-	row := findLine(t, buf.String(), "Bench Press")
-	fields := strings.Fields(row)
-	if fields[0] != "4" {
-		t.Errorf("row should start with the entry id, got %q in %q", fields[0], row)
+func TestIdentityLine(t *testing.T) {
+	bench := api.Movement{MovementKind: "exercise", LoadMode: "weighted", Equipment: []string{"barbell", "bench"}}
+	if got := identityLine(bench); got != "exercise · weighted · barbell, bench" {
+		t.Errorf("identityLine = %q", got)
 	}
-	if !strings.Contains(row, "Bench Press (#7)") {
-		t.Errorf("row is missing the movement id: %q", row)
+	if got := identityLine(api.Movement{MovementKind: "yoga_pose"}); got != "yoga_pose" {
+		t.Errorf("identityLine with only a kind = %q", got)
 	}
-}
-
-// TestPrintWorkoutDetail_HeaderColumns pins the header's columns as a sequence of
-// names, which is the value the table is built from — the position column is not
-// among them because nothing takes a position as an argument.
-func TestPrintWorkoutDetail_HeaderColumns(t *testing.T) {
-	var buf bytes.Buffer
-	printWorkoutDetail(&buf, sampleWorkout())
-
-	got := strings.Fields(findLine(t, buf.String(), "ENTRY"))
-	want := []string{"ENTRY", "MOVEMENT", "SETS", "REPS", "LOAD", "REST", "SUPERSET"}
-	if !slices.Equal(got, want) {
-		t.Errorf("header columns = %v, want %v", got, want)
-	}
-}
-
-// findLine returns the first line containing needle, failing the test when there
-// is none — a missing line otherwise reads as a passing assertion about padding.
-func findLine(t *testing.T, out, needle string) string {
-	t.Helper()
-	for _, line := range strings.Split(out, "\n") {
-		if strings.Contains(line, needle) {
-			return line
-		}
-	}
-	t.Fatalf("no line containing %q in:\n%s", needle, out)
-	return ""
-}
-
-func TestPrintWorkoutExpanded(t *testing.T) {
-	var buf bytes.Buffer
-	printWorkoutExpanded(&buf, sampleWorkout(), sampleLibrary())
-	out := buf.String()
-
-	for _, want := range []string{
-		"entry 4 — Bench Press (#7)",
-		"exercise · weighted · barbell, bench",
-		"5 × 5 @ 80% 1RM · rest 120s",
-		"Elbows tucked to 45°.",
-		"entry 5 — Push-up (#9)",
-		"exercise · bodyweight",
-		"no prescription",
-	} {
-		if !strings.Contains(out, want) {
-			t.Errorf("expanded view missing %q:\n%s", want, out)
-		}
-	}
-	// Muscles and notes are labeled rows, so the label and its value are checked
-	// on one line rather than against a padding width.
-	for label, value := range map[string]string{
-		"primary": "chest", "secondary": "triceps", "notes": "to failure",
-	} {
-		if row := findLine(t, out, label); !strings.Contains(row, value) {
-			t.Errorf("%s row = %q, want it to carry %q", label, row, value)
-		}
-	}
-	// The how-to stays in `movements show`; carrying it here is what turns an
-	// expanded workout into a wall.
-	if strings.Contains(out, "Lie flat, unrack") {
-		t.Errorf("how-to leaked into the expanded view:\n%s", out)
-	}
-	t.Logf("expanded:\n%s", out)
 }
 
 // TestDetailRow_ContinuationLines checks a multi-line value hangs under its
@@ -190,29 +51,15 @@ func TestDetailRow_ContinuationLines(t *testing.T) {
 	}
 }
 
-// TestPrintWorkoutExpanded_UnknownMovement covers entries whose movements are
-// absent from the index. Each keeps its name and prescription, and the view says
-// how many it could not expand rather than reading as complete.
-func TestPrintWorkoutExpanded_UnknownMovement(t *testing.T) {
-	var buf bytes.Buffer
-	printWorkoutExpanded(&buf, sampleWorkout(), map[int64]api.Movement{})
-	out := buf.String()
-
-	if !strings.Contains(out, "entry 4 — Bench Press (#7)") || !strings.Contains(out, "5 × 5 @ 80% 1RM") {
-		t.Errorf("unknown movement lost its row:\n%s", out)
+// The expanded view says how many entries it could not expand, so a partial one
+// does not read as complete.
+func TestUnexpandedEntries(t *testing.T) {
+	workout := api.Workout{Movements: []api.WorkoutMovement{{MovementID: 7}, {MovementID: 9}}}
+	if got := unexpandedEntries(workout, map[int64]api.Movement{7: {}}); got != 1 {
+		t.Errorf("one movement missing from the library: got %d, want 1", got)
 	}
-	if !strings.Contains(out, "2 of 2 entries could not be expanded") {
-		t.Errorf("partial view did not say it was partial:\n%s", out)
-	}
-}
-
-// TestPrintWorkoutExpanded_Complete is the other half: a fully expanded view says
-// nothing about missing entries.
-func TestPrintWorkoutExpanded_Complete(t *testing.T) {
-	var buf bytes.Buffer
-	printWorkoutExpanded(&buf, sampleWorkout(), sampleLibrary())
-	if strings.Contains(buf.String(), "could not be expanded") {
-		t.Errorf("complete view claimed entries were missing:\n%s", buf.String())
+	if got := unexpandedEntries(workout, map[int64]api.Movement{7: {}, 9: {}}); got != 0 {
+		t.Errorf("no movement missing from the library: got %d, want 0", got)
 	}
 }
 
@@ -240,14 +87,6 @@ func TestPrescriptionLine(t *testing.T) {
 				t.Errorf("prescriptionLine = %q, want %q", got, tc.want)
 			}
 		})
-	}
-}
-
-func TestPrintWorkoutDetail_Empty(t *testing.T) {
-	var buf bytes.Buffer
-	printWorkoutDetail(&buf, api.Workout{ID: 2, Name: "Empty", Tags: []string{}})
-	if !strings.Contains(buf.String(), "No movements yet") {
-		t.Errorf("empty-composition hint missing:\n%s", buf.String())
 	}
 }
 

@@ -642,14 +642,11 @@ func printWorkoutExpanded(out io.Writer, w api.Workout, library map[int64]api.Mo
 		return
 	}
 	_, _ = fmt.Fprintln(out, "\nMovements:")
-	unexpanded := 0
 	for _, m := range w.Movements {
 		_, _ = fmt.Fprintf(out, "\n  entry %d — %s\n", m.ID, movementLabel(m))
 		movement, known := library[m.MovementID]
 		if known {
 			_, _ = fmt.Fprintf(out, "    %s\n", identityLine(movement))
-		} else {
-			unexpanded++
 		}
 		_, _ = fmt.Fprintf(out, "    %s\n", prescriptionLine(m))
 		if known {
@@ -659,11 +656,23 @@ func printWorkoutExpanded(out io.Writer, w api.Workout, library map[int64]api.Mo
 		}
 		detailRow(out, "notes", m.Notes)
 	}
-	if unexpanded > 0 {
+	if unexpanded := unexpandedEntries(w, library); unexpanded > 0 {
 		_, _ = fmt.Fprintf(out,
 			"\n%d of %d entries could not be expanded — the movement library did not carry them.\nRead one directly with `meso movements show <id>`.\n",
 			unexpanded, len(w.Movements))
 	}
+}
+
+// unexpandedEntries counts the workout's entries whose movement is missing from
+// library.
+func unexpandedEntries(w api.Workout, library map[int64]api.Movement) int {
+	count := 0
+	for _, m := range w.Movements {
+		if _, known := library[m.MovementID]; !known {
+			count++
+		}
+	}
+	return count
 }
 
 // identityLine is the one-line "what kind of thing is this" for a movement:

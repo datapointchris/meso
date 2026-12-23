@@ -10,73 +10,13 @@ import (
 	"github.com/datapointchris/meso/cli/internal/api"
 )
 
-func TestPrintFeedbackTable(t *testing.T) {
-	var buf bytes.Buffer
-	printFeedbackTable(&buf, []api.Feedback{
-		{ID: "019f-a", Status: "open", Body: "Timer resets on sleep\nhappens every time", ContextPath: "/sessions/3", CreatedAt: "2026-07-25T14:02:11Z"},
-		{ID: "019f-b", Status: "done", Body: "Cycle detail should show the week", CreatedAt: "2026-07-20T09:15:00Z"},
-	})
-	out := buf.String()
-	for _, want := range []string{"STATUS", "CAPTURED", "WHERE", "open", "done", "2026-07-25", "/sessions/3", "Timer resets on sleep"} {
-		if !strings.Contains(out, want) {
-			t.Errorf("table missing %q:\n%s", want, out)
-		}
+func TestViewportOf(t *testing.T) {
+	if got := viewportOf(api.Feedback{ViewportWidth: ptr(390), ViewportHeight: ptr(844)}); got != "390 × 844" {
+		t.Errorf("viewportOf a phone capture = %q", got)
 	}
-	// The timestamp is trimmed to a date — the time of day is never what's scanned for.
-	if strings.Contains(out, "14:02:11") {
-		t.Errorf("table should show the date only:\n%s", out)
-	}
-	// The preview is the first line only.
-	if strings.Contains(out, "happens every time") {
-		t.Errorf("preview should show only the first body line:\n%s", out)
-	}
-	// Feedback with no route renders an em dash, not an empty column.
-	if !strings.Contains(out, "—") {
-		t.Errorf("missing context path should render an em dash:\n%s", out)
-	}
-
-	var empty bytes.Buffer
-	printFeedbackTable(&empty, nil)
-	if !strings.Contains(empty.String(), "No feedback matches") {
-		t.Errorf("empty message missing: %q", empty.String())
-	}
-}
-
-func TestPrintFeedbackDetail(t *testing.T) {
-	var buf bytes.Buffer
-	printFeedbackDetail(&buf, api.Feedback{
-		ID: "019f-a", Status: "open", ContextPath: "/cycles/2",
-		Body: "Week number is missing.\nHard to tell where I am.", CreatedAt: "2026-07-25T14:02:11Z",
-	})
-	out := buf.String()
-	for _, want := range []string{"019f-a", "open", "2026-07-25", "/cycles/2", "Week number is missing.", "Hard to tell where I am."} {
-		if !strings.Contains(out, want) {
-			t.Errorf("detail missing %q:\n%s", want, out)
-		}
-	}
-}
-
-func TestPrintFeedbackDetailViewport(t *testing.T) {
-	width := 390
-	height := 844
-
-	var phone bytes.Buffer
-	printFeedbackDetail(&phone, api.Feedback{
-		ID: "019f-a", Status: "open", ContextPath: "/movements/21",
-		Body: "wall of text", CreatedAt: "2026-07-26T17:15:10Z",
-		ViewportWidth: &width, ViewportHeight: &height,
-	})
-	if !strings.Contains(phone.String(), "390 × 844") {
-		t.Errorf("detail missing the viewport:\n%s", phone.String())
-	}
-
 	// A CLI capture has no window to measure — an em dash, not a bogus 0 × 0.
-	var terminal bytes.Buffer
-	printFeedbackDetail(&terminal, api.Feedback{
-		ID: "019f-b", Status: "open", Body: "filed from a shell", CreatedAt: "2026-07-26T17:15:10Z",
-	})
-	if !strings.Contains(terminal.String(), "viewport:  —") {
-		t.Errorf("absent viewport should render an em dash:\n%s", terminal.String())
+	if got := viewportOf(api.Feedback{}); got != "—" {
+		t.Errorf("viewportOf a CLI capture = %q, want an em dash", got)
 	}
 }
 

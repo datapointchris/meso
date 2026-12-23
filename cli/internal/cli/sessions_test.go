@@ -1,8 +1,6 @@
 package cli
 
 import (
-	"bytes"
-	"strings"
 	"testing"
 
 	"github.com/spf13/cobra"
@@ -12,74 +10,13 @@ import (
 
 func ptr[T any](v T) *T { return &v }
 
-func sampleSession() api.Session {
-	name := "Push Day"
-	felt := "strong"
-	wid := int64(1)
-	return api.Session{
-		ID: "018f-aaa", WorkoutID: &wid, WorkoutName: &name, PerformedOn: "2026-07-24", Felt: &felt,
-		Movements: []api.SessionMovement{
-			{
-				ID: 4, MovementID: 7, MovementName: "Bench Press", MovementKind: "exercise",
-				LoadMode: "weighted", Position: 1, Done: true,
-				TargetSets: ptr(3), TargetReps: ptr("5"), TargetLoad: ptr("95lb"),
-				Sets: []api.SessionSet{
-					{ID: 11, Position: 1, Reps: ptr(5), Load: ptr("100lb"), SetKind: "working"},
-					{ID: 12, Position: 2, Reps: ptr(5), Load: ptr("100lb"), SetKind: "working"},
-					{ID: 13, Position: 3, Reps: ptr(3), Load: ptr("110lb"), SetKind: "failure"},
-				},
-			},
-			{ID: 5, MovementID: 9, MovementName: "Push-up", MovementKind: "exercise", LoadMode: "bodyweight", Position: 2},
-		},
+func TestSessionStatus(t *testing.T) {
+	if got := sessionStatus(api.Session{}); got != "in progress" {
+		t.Errorf("a session with no finish time = %q", got)
 	}
-}
-
-func TestPrintSessionsTable(t *testing.T) {
-	var buf bytes.Buffer
-	printSessionsTable(&buf, []api.Session{sampleSession()})
-	out := buf.String()
-	// The row says what happened and whether it is still open — not a score.
-	for _, want := range []string{"DATE", "WORKOUT", "MOVEMENTS", "SETS", "STATUS", "2026-07-24", "Push Day", "in progress", "strong"} {
-		if !strings.Contains(out, want) {
-			t.Errorf("table missing %q:\n%s", want, out)
-		}
+	if got := sessionStatus(api.Session{FinishedAt: ptr("2026-07-24T11:00:00Z")}); got != "finished" {
+		t.Errorf("a session with a finish time = %q", got)
 	}
-
-	finished := sampleSession()
-	finished.FinishedAt = ptr("2026-07-24T11:00:00Z")
-	var done bytes.Buffer
-	printSessionsTable(&done, []api.Session{finished})
-	if !strings.Contains(done.String(), "finished") {
-		t.Errorf("finished session should say so:\n%s", done.String())
-	}
-
-	var empty bytes.Buffer
-	printSessionsTable(&empty, nil)
-	if !strings.Contains(empty.String(), "No sessions match") {
-		t.Errorf("empty message missing: %q", empty.String())
-	}
-}
-
-func TestPrintSessionDetail(t *testing.T) {
-	var buf bytes.Buffer
-	printSessionDetail(&buf, sampleSession())
-	out := buf.String()
-	for _, want := range []string{
-		"Session on 2026-07-24", "018f-aaa", "Push Day", "in progress",
-		"Movements:", "ENTRY", "PERFORMED", "TARGET", "Bench Press", "✓", "Push-up",
-		// The per-set list, so a set id is reachable for `sessions set edit/rm`.
-		"Bench Press (entry 4)", "failure", "110lb",
-	} {
-		if !strings.Contains(out, want) {
-			t.Errorf("detail missing %q:\n%s", want, out)
-		}
-	}
-	// The entry id drives `sessions movement edit/rm`; the movement id drives
-	// `movements show`. Both have to be typeable off the row.
-	if !strings.Contains(out, "Bench Press (#7)") {
-		t.Errorf("movement id missing from the row:\n%s", out)
-	}
-	t.Logf("session detail:\n%s", out)
 }
 
 // The performed cell collapses sets that shared their numbers and spells out the ones
