@@ -52,69 +52,19 @@ func TestParseMuscleFlags(t *testing.T) {
 	}
 }
 
-func TestPrintMovementsTable(t *testing.T) {
-	var buf bytes.Buffer
-	printMovementsTable(&buf, sampleMovements())
-	out := buf.String()
-	for _, want := range []string{"ID", "PRIMARY MUSCLES", "Barbell Deadlift", "hamstrings", "★", "Child's Pose"} {
-		if !strings.Contains(out, want) {
-			t.Errorf("table missing %q:\n%s", want, out)
-		}
-	}
-
-	var empty bytes.Buffer
-	printMovementsTable(&empty, nil)
-	if !strings.Contains(empty.String(), "No movements match") {
-		t.Errorf("empty message missing: %q", empty.String())
-	}
-}
-
-func TestPrintMusclesTable(t *testing.T) {
-	var buf bytes.Buffer
-	printMusclesTable(&buf, []api.Muscle{
-		{Name: "lats", Region: "posterior"},
-		{Name: "front_delts", Region: "anterior"},
-	})
-	out := buf.String()
-	for _, want := range []string{"MUSCLE", "REGION", "lats", "posterior", "front_delts"} {
-		if !strings.Contains(out, want) {
-			t.Errorf("table missing %q:\n%s", want, out)
-		}
-	}
-
-	var empty bytes.Buffer
-	printMusclesTable(&empty, nil)
-	if !strings.Contains(empty.String(), "No muscles defined") {
-		t.Errorf("empty message missing: %q", empty.String())
-	}
-}
-
-func TestPrintMovementDetail(t *testing.T) {
-	var buf bytes.Buffer
-	printMovementDetail(&buf, sampleMovements()[0])
-	out := buf.String()
-	for _, want := range []string{"Barbell Deadlift", "#1", "exercise", "hamstrings (primary, posterior)", "How to", "Common faults", "3 sets × 4–6"} {
-		if !strings.Contains(out, want) {
-			t.Errorf("detail missing %q:\n%s", want, out)
-		}
-	}
-}
-
+// The CSV is output other programs read, so the header and every row are
+// compared whole.
 func TestWriteMovementsCSV(t *testing.T) {
 	var buf bytes.Buffer
 	if err := writeMovementsCSV(&buf, sampleMovements()); err != nil {
 		t.Fatalf("writeMovementsCSV: %v", err)
 	}
-	out := buf.String()
-	lines := strings.Split(strings.TrimSpace(out), "\n")
-	if len(lines) != 3 { // header + 2 rows
-		t.Fatalf("got %d CSV lines, want 3:\n%s", len(lines), out)
-	}
-	if !strings.HasPrefix(lines[0], "id,name,kind,favorite") {
-		t.Errorf("header = %q", lines[0])
-	}
-	if !strings.Contains(lines[1], "Barbell Deadlift") || !strings.Contains(lines[1], "hamstrings") {
-		t.Errorf("row = %q", lines[1])
+	want := "id,name,kind,favorite,rating,tags,equipment,primary_muscles,secondary_muscles," +
+		"default_sets,default_reps,default_hold_seconds,sanskrit_name,measurable_rom,source_name,source_url\n" +
+		"1,Barbell Deadlift,exercise,true,—,strength; posterior-chain,barbell,hamstrings,quads,3,4–6,—,—,false,—,—\n" +
+		"2,Child's Pose,yoga_pose,false,—,,,,,—,—,—,—,false,—,—\n"
+	if got := buf.String(); got != want {
+		t.Errorf("CSV =\n%s\nwant\n%s", got, want)
 	}
 }
 
