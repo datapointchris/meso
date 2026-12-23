@@ -74,7 +74,7 @@ The CLI needs a login before any command that reaches the API. That holds agains
 including the development one, which ignores the token.
 
 ```bash
-meso auth login https://meso.example.com  # fills in the config file, then prints a code to approve in any browser
+meso auth login https://meso.example.com  # prints a code to approve in any browser, then fills in the config file
 meso auth status                          # api, issuer and client_id, and where each came from; exit 1 if any is missing
 meso movements list                       # proves the token reaches the API
 ```
@@ -458,6 +458,9 @@ SPA is Vue 3 and TypeScript on Vite, with `<script setup>` components, Vue Route
 no login page. A read the API answers with 401 sends the browser to the API's login route, which
 logs it in through the identity provider and brings it back to the page it was on. A write it
 answers with 401 fails instead and says the change was not saved, so nothing is lost silently.
+When a read carries text the person typed, such as a movement search, its 401 also fails in place.
+Its message asks the person to copy what they typed before reloading, because leaving the page
+would drop it.
 
 - Every control is at least 44px tall, the `--touch-target` design variable. The one exception is a
   link inside a sentence, which keeps the line's height. The logging screen works one-handed without
