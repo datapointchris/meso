@@ -120,8 +120,8 @@ jobs:
 
       # Three tags a build. `:latest` is what the compose file in this repo
       # names. `:sha-<12>` is the release's version, which the deploy directory
-      # names by digest. `:sha-<7>` never moves either, and predates the
-      # version.
+      # names by digest. `:sha-<7>` never moves either, so a manifest that names
+      # it still rolls back to this build.
       - name: Extract metadata
         id: meta
         if: steps.published.outputs.digest == ''
