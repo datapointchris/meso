@@ -70,7 +70,7 @@ func (h *MovementHandler) Get(w http.ResponseWriter, r *http.Request) {
 func (h *MovementHandler) Create(w http.ResponseWriter, r *http.Request) {
 	var in models.MovementCreate
 	if err := decodeJSON(r, &in); err != nil {
-		writeBadRequest(w, err.Error())
+		writeDecodeError(w, err)
 		return
 	}
 	if in.Name == "" {
@@ -102,7 +102,7 @@ func (h *MovementHandler) Update(w http.ResponseWriter, r *http.Request) {
 	}
 	var in models.MovementUpdate
 	if err := decodeJSON(r, &in); err != nil {
-		writeBadRequest(w, err.Error())
+		writeDecodeError(w, err)
 		return
 	}
 	if in.Muscles != nil {
@@ -156,7 +156,7 @@ func (h *MovementHandler) AddRelated(w http.ResponseWriter, r *http.Request) {
 	}
 	var in models.RelationshipInput
 	if err := decodeJSON(r, &in); err != nil {
-		writeBadRequest(w, err.Error())
+		writeDecodeError(w, err)
 		return
 	}
 	if in.RelatedMovementID == 0 {

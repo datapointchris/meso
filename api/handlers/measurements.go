@@ -48,7 +48,7 @@ func (h *MeasurementHandler) GetMetric(w http.ResponseWriter, r *http.Request) {
 func (h *MeasurementHandler) DefineMetric(w http.ResponseWriter, r *http.Request) {
 	var in models.MetricDefinitionCreate
 	if err := decodeJSON(r, &in); err != nil {
-		writeBadRequest(w, err.Error())
+		writeDecodeError(w, err)
 		return
 	}
 	metric, err := h.repo.DefineMetric(r.Context(), in)
@@ -66,7 +66,7 @@ func (h *MeasurementHandler) UpdateMetric(w http.ResponseWriter, r *http.Request
 	name := r.PathValue("name")
 	var in models.MetricDefinitionUpdate
 	if err := decodeJSON(r, &in); err != nil {
-		writeBadRequest(w, err.Error())
+		writeDecodeError(w, err)
 		return
 	}
 	metric, err := h.repo.UpdateMetric(r.Context(), name, in)
@@ -172,7 +172,7 @@ func (h *MeasurementHandler) Get(w http.ResponseWriter, r *http.Request) {
 func (h *MeasurementHandler) Record(w http.ResponseWriter, r *http.Request) {
 	var in models.MeasurementCreate
 	if err := decodeJSON(r, &in); err != nil {
-		writeBadRequest(w, err.Error())
+		writeDecodeError(w, err)
 		return
 	}
 	measurement, err := h.repo.RecordMeasurement(r.Context(), in)
@@ -191,7 +191,7 @@ func (h *MeasurementHandler) Update(w http.ResponseWriter, r *http.Request) {
 	}
 	var in models.MeasurementUpdate
 	if err := decodeJSON(r, &in); err != nil {
-		writeBadRequest(w, err.Error())
+		writeDecodeError(w, err)
 		return
 	}
 	measurement, err := h.repo.UpdateMeasurement(r.Context(), id, in)

@@ -57,7 +57,7 @@ func (h *FeedbackHandler) Get(w http.ResponseWriter, r *http.Request) {
 func (h *FeedbackHandler) Create(w http.ResponseWriter, r *http.Request) {
 	var in models.FeedbackCreate
 	if err := decodeJSON(r, &in); err != nil {
-		writeBadRequest(w, err.Error())
+		writeDecodeError(w, err)
 		return
 	}
 	item, err := h.repo.Create(r.Context(), in)
@@ -76,7 +76,7 @@ func (h *FeedbackHandler) Update(w http.ResponseWriter, r *http.Request) {
 	}
 	var in models.FeedbackUpdate
 	if err := decodeJSON(r, &in); err != nil {
-		writeBadRequest(w, err.Error())
+		writeDecodeError(w, err)
 		return
 	}
 	item, err := h.repo.Update(r.Context(), id, in)

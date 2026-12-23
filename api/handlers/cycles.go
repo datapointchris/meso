@@ -53,7 +53,7 @@ func (h *CycleHandler) Get(w http.ResponseWriter, r *http.Request) {
 func (h *CycleHandler) Create(w http.ResponseWriter, r *http.Request) {
 	var in models.CycleCreate
 	if err := decodeJSON(r, &in); err != nil {
-		writeBadRequest(w, err.Error())
+		writeDecodeError(w, err)
 		return
 	}
 	if in.Name == "" {
@@ -77,7 +77,7 @@ func (h *CycleHandler) Update(w http.ResponseWriter, r *http.Request) {
 	}
 	var in models.CycleUpdate
 	if err := decodeJSON(r, &in); err != nil {
-		writeBadRequest(w, err.Error())
+		writeDecodeError(w, err)
 		return
 	}
 
@@ -120,7 +120,7 @@ func (h *CycleHandler) AddWorkout(w http.ResponseWriter, r *http.Request) {
 	}
 	var in models.CycleWorkoutInput
 	if err := decodeJSON(r, &in); err != nil {
-		writeBadRequest(w, err.Error())
+		writeDecodeError(w, err)
 		return
 	}
 	if in.WorkoutID == 0 {
@@ -149,7 +149,7 @@ func (h *CycleHandler) UpdateWorkout(w http.ResponseWriter, r *http.Request) {
 	}
 	var in models.CycleWorkoutUpdate
 	if err := decodeJSON(r, &in); err != nil {
-		writeBadRequest(w, err.Error())
+		writeDecodeError(w, err)
 		return
 	}
 
@@ -175,7 +175,7 @@ func (h *CycleHandler) ReorderWorkouts(w http.ResponseWriter, r *http.Request) {
 	}
 	var in models.CycleWorkoutOrder
 	if err := decodeJSON(r, &in); err != nil {
-		writeBadRequest(w, err.Error())
+		writeDecodeError(w, err)
 		return
 	}
 

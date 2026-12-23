@@ -5,14 +5,20 @@ package handlers
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 )
 
+// errorResponse is the body of every error. Code and Field are set only on the
+// 422 writeDecodeError answers to a body field the API does not know.
 type errorResponse struct {
 	Error   string `json:"error"`
 	Message string `json:"message,omitempty"`
+	Code    string `json:"code,omitempty"`
+	Field   string `json:"field,omitempty"`
 }
 
 func writeJSON(w http.ResponseWriter, status int, data any) {
@@ -38,15 +44,57 @@ func writeInternalError(w http.ResponseWriter, err error) {
 	writeError(w, http.StatusInternalServerError, err.Error())
 }
 
+// unknownFieldError is a body field the request's type does not declare.
+type unknownFieldError struct{ field string }
+
+func (e *unknownFieldError) Error() string {
+	return fmt.Sprintf("this API does not know the field %q; it may be older than the client that sent it", e.field)
+}
+
+// decodeJSON reads the body into v and refuses a field v does not declare. The
+// CLI is released apart from the API, so a CLI newer than the server can send a
+// field the server would otherwise drop behind a success status. A caller
+// answers its error with writeDecodeError.
 func decodeJSON(r *http.Request, v any) error {
 	if r.Body == nil {
 		return fmt.Errorf("request body is empty")
 	}
 	defer func() { _ = r.Body.Close() }()
-	if err := json.NewDecoder(r.Body).Decode(v); err != nil {
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(v); err != nil {
+		if field, ok := unknownField(err); ok {
+			return &unknownFieldError{field: field}
+		}
 		return fmt.Errorf("invalid JSON: %w", err)
 	}
 	return nil
+}
+
+// unknownField reads the field's name out of the decoder's error text, because
+// encoding/json returns no typed error for an unknown field.
+func unknownField(err error) (string, bool) {
+	quoted, ok := strings.CutPrefix(err.Error(), "json: unknown field ")
+	if !ok {
+		return "", false
+	}
+	field, err := strconv.Unquote(quoted)
+	return field, err == nil
+}
+
+// writeDecodeError answers a decodeJSON error: a 422 naming the field for one
+// the API does not know, and a 400 for a body it cannot read.
+func writeDecodeError(w http.ResponseWriter, err error) {
+	if unknown, ok := errors.AsType[*unknownFieldError](err); ok {
+		writeJSON(w, http.StatusUnprocessableEntity, errorResponse{
+			Error:   http.StatusText(http.StatusUnprocessableEntity),
+			Message: unknown.Error(),
+			Code:    "unknown_field",
+			Field:   unknown.field,
+		})
+		return
+	}
+	writeBadRequest(w, err.Error())
 }
 
 // parseID reads a numeric path value (movements use a Postgres identity PK, so

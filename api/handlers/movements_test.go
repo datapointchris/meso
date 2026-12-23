@@ -64,6 +64,22 @@ func TestMovement_CreateAndGet(t *testing.T) {
 	assert.Len(t, fetched.Muscles, 2)
 }
 
+// A CLI newer than the server can send a field the server does not declare. The
+// refusal names it, so the value is never dropped behind a success status.
+func TestABodyFieldTheAPIDoesNotKnowIsRefusedByName(t *testing.T) {
+	mux := buildTestMux(setupTestDB(t))
+
+	body := movementPayload("Deadlift", "exercise")
+	body["tempo"] = "3-1-1"
+	rr := postJSON(t, mux, "/api/v1/movements", body)
+	require.Equal(t, http.StatusUnprocessableEntity, rr.Code)
+
+	var refusal struct{ Code, Field string }
+	require.NoError(t, json.Unmarshal(rr.Body.Bytes(), &refusal))
+	assert.Equal(t, "unknown_field", refusal.Code)
+	assert.Equal(t, "tempo", refusal.Field)
+}
+
 func TestMovement_Get_NotFound(t *testing.T) {
 	mux := buildTestMux(setupTestDB(t))
 

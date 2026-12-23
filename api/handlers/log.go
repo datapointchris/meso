@@ -66,7 +66,7 @@ func (h *LogHandler) Get(w http.ResponseWriter, r *http.Request) {
 func (h *LogHandler) Create(w http.ResponseWriter, r *http.Request) {
 	var in models.FitnessLogEntryCreate
 	if err := decodeJSON(r, &in); err != nil {
-		writeBadRequest(w, err.Error())
+		writeDecodeError(w, err)
 		return
 	}
 	entry, err := h.repo.Create(r.Context(), in)
@@ -85,7 +85,7 @@ func (h *LogHandler) Update(w http.ResponseWriter, r *http.Request) {
 	}
 	var in models.FitnessLogEntryUpdate
 	if err := decodeJSON(r, &in); err != nil {
-		writeBadRequest(w, err.Error())
+		writeDecodeError(w, err)
 		return
 	}
 	entry, err := h.repo.Update(r.Context(), id, in)

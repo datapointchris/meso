@@ -84,7 +84,7 @@ func (h *SessionHandler) Get(w http.ResponseWriter, r *http.Request) {
 func (h *SessionHandler) Create(w http.ResponseWriter, r *http.Request) {
 	var in models.WorkoutSessionCreate
 	if err := decodeJSON(r, &in); err != nil {
-		writeBadRequest(w, err.Error())
+		writeDecodeError(w, err)
 		return
 	}
 
@@ -104,7 +104,7 @@ func (h *SessionHandler) Update(w http.ResponseWriter, r *http.Request) {
 	}
 	var in models.WorkoutSessionUpdate
 	if err := decodeJSON(r, &in); err != nil {
-		writeBadRequest(w, err.Error())
+		writeDecodeError(w, err)
 		return
 	}
 
@@ -174,7 +174,7 @@ func (h *SessionHandler) UpdateMovement(w http.ResponseWriter, r *http.Request) 
 	}
 	var in models.SessionMovementUpdate
 	if err := decodeJSON(r, &in); err != nil {
-		writeBadRequest(w, err.Error())
+		writeDecodeError(w, err)
 		return
 	}
 
@@ -201,7 +201,7 @@ func (h *SessionHandler) AddMovement(w http.ResponseWriter, r *http.Request) {
 	}
 	var in models.SessionMovementInput
 	if err := decodeJSON(r, &in); err != nil {
-		writeBadRequest(w, err.Error())
+		writeDecodeError(w, err)
 		return
 	}
 	if in.MovementID == 0 {
@@ -258,7 +258,7 @@ func (h *SessionHandler) AddSet(w http.ResponseWriter, r *http.Request) {
 	}
 	var in models.SessionSetInput
 	if err := decodeJSON(r, &in); err != nil {
-		writeBadRequest(w, err.Error())
+		writeDecodeError(w, err)
 		return
 	}
 
@@ -288,7 +288,7 @@ func (h *SessionHandler) UpdateSet(w http.ResponseWriter, r *http.Request) {
 	}
 	var in models.SessionSetUpdate
 	if err := decodeJSON(r, &in); err != nil {
-		writeBadRequest(w, err.Error())
+		writeDecodeError(w, err)
 		return
 	}
 
@@ -340,7 +340,7 @@ func (h *SessionHandler) Promote(w http.ResponseWriter, r *http.Request) {
 	}
 	var in models.SessionPromote
 	if err := decodeJSON(r, &in); err != nil {
-		writeBadRequest(w, err.Error())
+		writeDecodeError(w, err)
 		return
 	}
 	if in.Name == "" {

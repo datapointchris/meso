@@ -582,6 +582,10 @@ carries its ordered entries, a session its entries and their sets, a cycle its o
 and a movement its muscles and related movements. The database owns computed values such as
 timestamps, never the client. Every resource has a testcontainers-backed handler test.
 
+A request body that carries a field the API does not know is a 422. Its `code` is `unknown_field`
+and its `field` is the name. The CLI is released apart from the server, so a newer CLI is refused
+rather than losing the value behind a success status.
+
 Three kinds of credential reach it. The `goapiauth` library verifies all three.
 
 - **A bearer token is the CLI.** The API checks, in order, that the header is `typ=at+jwt`, that

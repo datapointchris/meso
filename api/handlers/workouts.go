@@ -64,7 +64,7 @@ func (h *WorkoutHandler) Get(w http.ResponseWriter, r *http.Request) {
 func (h *WorkoutHandler) Create(w http.ResponseWriter, r *http.Request) {
 	var in models.WorkoutCreate
 	if err := decodeJSON(r, &in); err != nil {
-		writeBadRequest(w, err.Error())
+		writeDecodeError(w, err)
 		return
 	}
 	if in.Name == "" {
@@ -88,7 +88,7 @@ func (h *WorkoutHandler) Update(w http.ResponseWriter, r *http.Request) {
 	}
 	var in models.WorkoutUpdate
 	if err := decodeJSON(r, &in); err != nil {
-		writeBadRequest(w, err.Error())
+		writeDecodeError(w, err)
 		return
 	}
 
@@ -134,7 +134,7 @@ func (h *WorkoutHandler) AddMovement(w http.ResponseWriter, r *http.Request) {
 	}
 	var in models.WorkoutMovementInput
 	if err := decodeJSON(r, &in); err != nil {
-		writeBadRequest(w, err.Error())
+		writeDecodeError(w, err)
 		return
 	}
 	if in.MovementID == 0 {
@@ -163,7 +163,7 @@ func (h *WorkoutHandler) UpdateMovement(w http.ResponseWriter, r *http.Request) 
 	}
 	var in models.WorkoutMovementUpdate
 	if err := decodeJSON(r, &in); err != nil {
-		writeBadRequest(w, err.Error())
+		writeDecodeError(w, err)
 		return
 	}
 
@@ -189,7 +189,7 @@ func (h *WorkoutHandler) ReorderMovements(w http.ResponseWriter, r *http.Request
 	}
 	var in models.WorkoutMovementOrder
 	if err := decodeJSON(r, &in); err != nil {
-		writeBadRequest(w, err.Error())
+		writeDecodeError(w, err)
 		return
 	}
 
