@@ -9,7 +9,7 @@ vars:
   # repo; install the released one.
   VERSION:
     sh: git describe --tags --always --dirty 2>/dev/null || echo dev
-  # ~/.local/bin is where the released binary lives and precedes ~/go/bin on
+  # ~/.local/bin is where the released binary lives and precedes $GOPATH/bin on
   # PATH, so a dev build written to $GOBIN would sit behind the release.
   INSTALL_DIR: '{{.HOME}}/.local/bin'
 
