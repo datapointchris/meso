@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"strconv"
 
 	"meso/api/models"
 	"meso/api/repository"
@@ -18,24 +17,19 @@ func NewWorkoutHandler(workouts *repository.WorkoutRepo) *WorkoutHandler {
 	return &WorkoutHandler{workouts: workouts}
 }
 
-// List handles GET /api/v1/workouts with optional filters: ?theme=&tag=&favorite=&search=.
+// List handles GET /api/v1/workouts with the optional filters WorkoutsQuery declares.
 func (h *WorkoutHandler) List(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
-	filter := models.WorkoutFilter{
-		Theme:  q.Get("theme"),
-		Tag:    q.Get("tag"),
-		Search: q.Get("search"),
+	query, err := readQuery[WorkoutsQuery](r)
+	if err != nil {
+		writeBadRequest(w, err.Error())
+		return
 	}
-	if raw := q.Get("favorite"); raw != "" {
-		fav, err := strconv.ParseBool(raw)
-		if err != nil {
-			writeBadRequest(w, fmt.Sprintf("invalid favorite %q: want true or false", raw))
-			return
-		}
-		filter.Favorite = &fav
-	}
-
-	workouts, err := h.workouts.List(r.Context(), filter)
+	workouts, err := h.workouts.List(r.Context(), models.WorkoutFilter{
+		Theme:    query.Theme,
+		Tag:      query.Tag,
+		Search:   query.Search,
+		Favorite: query.Favorite,
+	})
 	if err != nil {
 		writeInternalError(w, err)
 		return

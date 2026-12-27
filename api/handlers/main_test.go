@@ -230,6 +230,7 @@ func postJSON(t *testing.T, mux http.Handler, path string, body any) *httptest.R
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 	mux.ServeHTTP(rr, req)
+	checkAgainstDocument(t, req, b, rr)
 	return rr
 }
 
@@ -241,6 +242,7 @@ func putJSON(t *testing.T, mux http.Handler, path string, body any) *httptest.Re
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 	mux.ServeHTTP(rr, req)
+	checkAgainstDocument(t, req, b, rr)
 	return rr
 }
 
@@ -252,6 +254,7 @@ func patchJSON(t *testing.T, mux http.Handler, path string, body any) *httptest.
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 	mux.ServeHTTP(rr, req)
+	checkAgainstDocument(t, req, b, rr)
 	return rr
 }
 
@@ -260,6 +263,7 @@ func getJSON(t *testing.T, mux http.Handler, path string) *httptest.ResponseReco
 	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, nil)
 	rr := httptest.NewRecorder()
 	mux.ServeHTTP(rr, req)
+	checkAgainstDocument(t, req, nil, rr)
 	return rr
 }
 
@@ -268,5 +272,6 @@ func deleteReq(t *testing.T, mux http.Handler, path string) *httptest.ResponseRe
 	req := httptest.NewRequestWithContext(t.Context(), http.MethodDelete, path, nil)
 	rr := httptest.NewRecorder()
 	mux.ServeHTTP(rr, req)
+	checkAgainstDocument(t, req, nil, rr)
 	return rr
 }

@@ -38,10 +38,9 @@ jobs:
 #
 # A job of its own, because the shared workflow owns each component's job.
 
-  # The phone app's client is generated from openapi.json, and an installed app
-  # keeps calling the routes it was built with. So this job fails where the
-  # committed document is stale, and where the document breaks a route that the
-  # base served.
+  # A client generated from openapi.json keeps calling the routes it was built
+  # with after the API changes. So this job fails where the committed document
+  # is stale, and where the document breaks a route that the base served.
   openapi-document:
     # forge guard: the job's own condition is the last term
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.validate.outputs.passed != 'true' && needs.validate.result == 'success' }}

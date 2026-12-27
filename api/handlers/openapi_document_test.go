@@ -254,7 +254,9 @@ var patternVariable = regexp.MustCompile(`\{([A-Za-z0-9_]+)\}`)
 
 // uuidKeyedResources are the resources whose {id} is a UUID, as
 // parseSessionID, parseLogID and parseFeedbackID read it. Every other id is an
-// integer, as parseID reads it, and {name} is a metric's name.
+// integer, as parseID reads it, and {name} is a metric's name. A resource left
+// off this list, or put on it wrongly, fails checkAgainstDocument in the first
+// handler test that the route answers with a 2xx.
 var uuidKeyedResources = []string{"/api/v1/sessions/{id}", "/api/v1/log/{id}", "/api/v1/feedback/{id}"}
 
 // pathParameterSchema is the schema of the path variable name in path.
@@ -421,13 +423,17 @@ func queryParameters(query reflect.Type) []declaredParameter {
 }
 
 // queryParametersOf is each query parameter that query declares, every one
-// optional.
+// optional, as readQuery reads it. A bool is a flag, which readQuery sets on
+// the parameter's presence, so it may carry no value.
 func queryParametersOf(query reflect.Type, comments map[string]string) []any {
 	var parameters []any
 	for _, declared := range queryParameters(query) {
 		parameter := map[string]any{"name": declared.name, "in": "query", "schema": querySchema(declared.field.Type)}
 		if comment := comments[declared.declared.PkgPath()+"."+declared.declared.Name()+"."+declared.field.Name]; comment != "" {
 			parameter["description"] = comment
+		}
+		if declared.field.Type.Kind() == reflect.Bool {
+			parameter["allowEmptyValue"] = true
 		}
 		parameters = append(parameters, parameter)
 	}

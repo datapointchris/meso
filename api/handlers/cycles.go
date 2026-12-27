@@ -17,14 +17,14 @@ func NewCycleHandler(cycles *repository.CycleRepo) *CycleHandler {
 	return &CycleHandler{cycles: cycles}
 }
 
-// List handles GET /api/v1/cycles with optional filters: ?status=&search=.
+// List handles GET /api/v1/cycles with the optional filters CyclesQuery declares.
 func (h *CycleHandler) List(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
-	filter := models.CycleFilter{
-		Status: q.Get("status"),
-		Search: q.Get("search"),
+	query, err := readQuery[CyclesQuery](r)
+	if err != nil {
+		writeBadRequest(w, err.Error())
+		return
 	}
-	cycles, err := h.cycles.List(r.Context(), filter)
+	cycles, err := h.cycles.List(r.Context(), models.CycleFilter{Status: query.Status, Search: query.Search})
 	if err != nil {
 		writeInternalError(w, err)
 		return

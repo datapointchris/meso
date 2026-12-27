@@ -101,10 +101,10 @@ func (h *MeasurementHandler) DeleteMetric(w http.ResponseWriter, r *http.Request
 }
 
 // Trend handles GET /api/v1/metrics/{name}/trend — one metric's series plus summary,
-// optionally windowed by ?since=&until=. A 404 when the metric is undefined.
+// optionally windowed by WindowQuery. A 404 when the metric is undefined.
 func (h *MeasurementHandler) Trend(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
-	first, last, err := readWindow(r.URL.Query())
+	first, last, err := readWindow(r)
 	if err != nil {
 		writeBadRequest(w, err.Error())
 		return
@@ -125,16 +125,21 @@ func (h *MeasurementHandler) Trend(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, trend)
 }
 
-// List handles GET /api/v1/measurements with optional ?metric=&since=&until=.
+// List handles GET /api/v1/measurements with the optional filters MeasurementsQuery
+// declares.
 func (h *MeasurementHandler) List(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
-	first, last, err := readWindow(q)
+	query, err := readQuery[MeasurementsQuery](r)
+	if err != nil {
+		writeBadRequest(w, err.Error())
+		return
+	}
+	first, last, err := query.days()
 	if err != nil {
 		writeBadRequest(w, err.Error())
 		return
 	}
 	measurements, err := h.repo.ListMeasurements(r.Context(), models.MeasurementFilter{
-		Metric: q.Get("metric"),
+		Metric: query.Metric,
 		From:   first,
 		To:     last,
 	})

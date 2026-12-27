@@ -19,14 +19,15 @@ func NewFeedbackHandler(repo *repository.FeedbackRepo) *FeedbackHandler {
 	return &FeedbackHandler{repo: repo}
 }
 
-// List handles GET /api/v1/feedback with optional ?status=&search=. Reads are the
-// CLI's admin surface; the web app only ever POSTs here.
+// List handles GET /api/v1/feedback with the optional filters FeedbackQuery declares.
+// Reads are the CLI's admin surface; the web app only ever POSTs here.
 func (h *FeedbackHandler) List(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
-	items, err := h.repo.List(r.Context(), models.FeedbackFilter{
-		Status: q.Get("status"),
-		Search: q.Get("search"),
-	})
+	query, err := readQuery[FeedbackQuery](r)
+	if err != nil {
+		writeBadRequest(w, err.Error())
+		return
+	}
+	items, err := h.repo.List(r.Context(), models.FeedbackFilter{Status: query.Status, Search: query.Search})
 	if err != nil {
 		writeInternalError(w, err)
 		return

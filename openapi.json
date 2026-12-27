@@ -4658,6 +4658,7 @@
             }
           },
           {
+            "allowEmptyValue": true,
             "description": "Unfinished keeps the sessions still being logged, which is how the app finds the one to offer resuming.",
             "in": "query",
             "name": "unfinished",
