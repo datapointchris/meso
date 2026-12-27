@@ -1,0 +1,5721 @@
+{
+  "components": {
+    "schemas": {
+      "Cycle": {
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "target_metric": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "goal_summary": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "workouts": {
+            "items": {
+              "$ref": "#/components/schemas/CycleWorkout"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created_at",
+          "updated_at",
+          "target_metric",
+          "target_value",
+          "target_date",
+          "start_date",
+          "name",
+          "goal_summary",
+          "status",
+          "notes",
+          "workouts",
+          "id"
+        ],
+        "description": "Cycle is the full DB-owned record: a mesocycle — an ordered sequence of workouts toward a goal. TargetMetric optionally names a metric_definition so the goal is a real tracked number; TargetValue is the number to reach. Both dates are nullable so a planned cycle can be drafted before it is scheduled. Workouts is embedded on read (empty in list responses, populated on detail), mirroring a workout's movements. Dates are calendar dates on the wire (\"2006-01-02\")."
+      },
+      "CycleCreate": {
+        "properties": {
+          "target_metric": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "goal_summary": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "workouts": {
+            "items": {
+              "$ref": "#/components/schemas/CycleWorkoutInput"
+            },
+            "type": "array"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "description": "CycleCreate is the create body. Name is required (the handler validates); Status defaults to \"planned\" server-side when empty. Workouts may be supplied to build a complete cycle in one call (the seed/import path) or omitted and added later via the sub-resource."
+      },
+      "CycleUpdate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "goal_summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target_metric": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "description": "CycleUpdate is a partial update of cycle-level fields; the workout sequence is managed through the sub-resource endpoints, not here. A nil pointer means \"leave unchanged\". For a nullable field (dates, target metric/value), an explicit empty value clears it while an absent field leaves it untouched."
+      },
+      "CycleWorkout": {
+        "properties": {
+          "week": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "phase": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "frequency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "intensity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "conditions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "workout_theme": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_performed_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "workout_name": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "workout_id": {
+            "type": "integer"
+          },
+          "position": {
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "week",
+          "phase",
+          "frequency",
+          "intensity",
+          "conditions",
+          "workout_theme",
+          "last_performed_on",
+          "workout_name",
+          "id",
+          "workout_id",
+          "position"
+        ],
+        "description": "CycleWorkout is one workout in a cycle's ordered sequence, carrying the periodization prescription: which week/phase it belongs to, how often, at what effort, and the readiness condition that gates advancing to the next block. It embeds the workout's name and theme (denormalized on read) so a cycle renders in a single GET, mirroring how a WorkoutMovement embeds its movement. Every prescription field is nullable — a mobility block may set none of them.\n\nLastPerformedOn is the newest day a session of this workout had a movement done, as \"2006-01-02\", and null when none has. A session started from the workout and abandoned with nothing done is not a performance of it."
+      },
+      "CycleWorkoutInput": {
+        "properties": {
+          "week": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "phase": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "frequency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "intensity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "conditions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "workout_id": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "description": "CycleWorkoutInput is the write shape for one entry — used both when creating a cycle with its full sequence in one call (seed/import) and when adding a single workout to an existing cycle. Position is implied by array order on create and assigned server-side (append) on a single add."
+      },
+      "CycleWorkoutOrder": {
+        "properties": {
+          "entry_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "description": "CycleWorkoutOrder is the reorder body: the entry ids in their desired order. The repository rewrites positions to 1..n from this list."
+      },
+      "CycleWorkoutUpdate": {
+        "properties": {
+          "workout_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "week": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "phase": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "frequency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "intensity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "conditions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "description": "CycleWorkoutUpdate is a partial update of one entry: a nil field is left unchanged. WorkoutID re-points the entry at a different workout — the swap — carrying the existing prescription (week/phase/frequency/...) to the substitute."
+      },
+      "ErrorResponse": {
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "description": "ErrorResponse is the body of every error. Error is the status's text, and Message says what went wrong. Code is set where a client may branch on why: unknown_field on the 422 for a body field this API does not know, which Field names, or the reason the auth middleware refused the request."
+      },
+      "Feedback": {
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "context_path": {
+            "type": "string"
+          },
+          "viewport_width": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "viewport_height": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created_at",
+          "updated_at",
+          "status",
+          "body",
+          "context_path",
+          "viewport_width",
+          "viewport_height",
+          "id"
+        ],
+        "description": "Feedback is one captured papercut or idea about the app itself, raised from inside it. Unlike every other entity here it is not training data — it is a fact about the software, which is why it lives behind the CLI's `admin` namespace rather than alongside movements and sessions.\n\nThere is no kind/category: the body says what it is, and a bug and an idea are read and acted on identically. ContextPath and the viewport are the triage context that is free to capture now and unreconstructable later — the route says what was on screen, the viewport says how wide it was, which is what separates a density complaint on a phone from a line-length one on a desktop.\n\nThe viewport is nil for feedback captured from the CLI, which has no viewport."
+      },
+      "FeedbackCreate": {
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "context_path": {
+            "type": "string"
+          },
+          "viewport_width": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "viewport_height": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "description": "FeedbackCreate captures feedback. Body is required; Status defaults to \"open\" server-side. ContextPath and the viewport are filled by the web app from the current route and window."
+      },
+      "FeedbackUpdate": {
+        "properties": {
+          "body": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "context_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "description": "FeedbackUpdate is a partial update: a nil field is left unchanged. Status ∈ open|done — the DB CHECK enforces it, so an unknown value is a 400. The viewport is deliberately absent: it records what was on screen at capture, so editing it later would only make it lie."
+      },
+      "FitnessLogEntry": {
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "entry_date": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "mood": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created_at",
+          "updated_at",
+          "entry_date",
+          "body",
+          "mood",
+          "tags",
+          "id"
+        ],
+        "description": "FitnessLogEntry is one dated journal entry — a markdown body with free-form tags and an optional mood. It is the substrate `meso review` reads when drafting the next cycle. EntryDate is a calendar date on the wire (\"2006-01-02\"), stored in a DATE column. Tags is never null (nil normalizes to []). ID is a UUID7 (user- generated top-level content, time-ordered)."
+      },
+      "FitnessLogEntryCreate": {
+        "properties": {
+          "entry_date": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "mood": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "description": "FitnessLogEntryCreate writes a new entry. EntryDate defaults to today when empty. Mood is optional (nil = no mood). Tags nil normalizes to an empty array server-side."
+      },
+      "FitnessLogEntryUpdate": {
+        "properties": {
+          "entry_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "body": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mood": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tags": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "description": "FitnessLogEntryUpdate is a partial update: a nil pointer field is left unchanged. Tags is replaced wholesale when supplied (a non-nil slice, even empty, clears/sets)."
+      },
+      "KindCount": {
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "count"
+        ],
+        "description": "KindCount is one bar of the movements-by-kind mix (exercise|stretch|yoga_pose)."
+      },
+      "LibraryStats": {
+        "properties": {
+          "by_kind": {
+            "items": {
+              "$ref": "#/components/schemas/KindCount"
+            },
+            "type": "array"
+          },
+          "total_movements": {
+            "type": "integer"
+          },
+          "favorites": {
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "by_kind",
+          "total_movements",
+          "favorites"
+        ],
+        "description": "LibraryStats summarizes the movement library for the stats page's cards."
+      },
+      "Measurement": {
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "metric": {
+            "type": "string"
+          },
+          "measured_on": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          },
+          "id": {
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created_at",
+          "metric",
+          "measured_on",
+          "source",
+          "notes",
+          "value",
+          "id"
+        ],
+        "description": "Measurement is one dated reading of a metric — a point in the time series. Value is a plain number on the wire (JSON has no decimal type); the column is NUMERIC for storage. MeasuredOn is a calendar date (\"2006-01-02\"). Source is manual in v1; 'session' is reserved for future auto-derivation from logged sessions."
+      },
+      "MeasurementCreate": {
+        "properties": {
+          "metric": {
+            "type": "string"
+          },
+          "measured_on": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "description": "MeasurementCreate records a reading. MeasuredOn defaults to today when empty; Source defaults to \"manual\" server-side."
+      },
+      "MeasurementUpdate": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "measured_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "description": "MeasurementUpdate is a partial update of a reading: a nil field is left unchanged. The metric a reading belongs to is fixed (re-point by delete + re-record)."
+      },
+      "MetricDefinition": {
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "how_to_measure": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created_at",
+          "name",
+          "label",
+          "unit",
+          "direction",
+          "category",
+          "how_to_measure"
+        ],
+        "description": "MetricDefinition names a tracked metric and carries the metadata a chart needs: its unit, which direction counts as improvement (a heavier deadlift and a faster 5k both improve, with opposite signs), and a coarse category for grouping. It is the lookup a Measurement references. Name is the slug-shaped natural key every other surface addresses it by; Label is what a human reads.\n\nHowToMeasure is the protocol that produces the number, as markdown. Without it a metric is a label over a series nobody can reproduce, and a reading taken a different way silently ruins the trend."
+      },
+      "MetricDefinitionCreate": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "how_to_measure": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "description": "MetricDefinitionCreate defines a metric. Direction ∈ higher_better|lower_better, category ∈ strength|cardio|mobility|body — the DB CHECKs enforce both, so an unknown value is a 400, not a silent write. An empty Label is derived from Name; an empty HowToMeasure stays empty, since there is nothing to derive a protocol from."
+      },
+      "MetricDefinitionUpdate": {
+        "properties": {
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "how_to_measure": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "description": "MetricDefinitionUpdate is a partial update of a definition: a nil field is left unchanged. Name is the natural key and is fixed — every measurement, cycle target, and CLI invocation addresses the metric by it, so renaming is delete + redefine."
+      },
+      "MetricTrend": {
+        "properties": {
+          "metric": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "how_to_measure": {
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/TrendPoint"
+            },
+            "type": "array"
+          },
+          "first": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "count": {
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "metric",
+          "label",
+          "unit",
+          "direction",
+          "category",
+          "how_to_measure",
+          "points",
+          "first",
+          "latest",
+          "change",
+          "verdict",
+          "count"
+        ],
+        "description": "MetricTrend is a metric's full series plus the summary numbers a card shows: the first and latest readings, the change between them, and the verdict on that change. Verdict is improved, worse or flat, decided here so every client shows the same answer. Points is empty, and the summary nil, for a defined-but-unmeasured metric."
+      },
+      "Movement": {
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "default_sets": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "default_reps": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "default_hold_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sanskrit_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "movement_kind": {
+            "type": "string"
+          },
+          "load_mode": {
+            "type": "string"
+          },
+          "how_to": {
+            "type": "string"
+          },
+          "form_cues": {
+            "type": "string"
+          },
+          "common_faults": {
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "equipment": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "muscles": {
+            "items": {
+              "$ref": "#/components/schemas/MovementMuscle"
+            },
+            "type": "array"
+          },
+          "related": {
+            "items": {
+              "$ref": "#/components/schemas/RelatedMovement"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "favorite": {
+            "type": "boolean"
+          },
+          "measurable_rom": {
+            "type": "boolean"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created_at",
+          "updated_at",
+          "rating",
+          "default_sets",
+          "default_reps",
+          "default_hold_seconds",
+          "sanskrit_name",
+          "source_url",
+          "source_name",
+          "name",
+          "movement_kind",
+          "load_mode",
+          "how_to",
+          "form_cues",
+          "common_faults",
+          "tags",
+          "equipment",
+          "muscles",
+          "related",
+          "id",
+          "favorite",
+          "measurable_rom"
+        ],
+        "description": "Movement is the full DB-owned record: an exercise, stretch, or yoga pose, unified under movement_kind. Kind-specific fields (default_reps, sanskrit_name, ...) are nullable and populated as appropriate. Muscles is embedded on read."
+      },
+      "MovementCreate": {
+        "properties": {
+          "rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "default_sets": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "default_reps": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "default_hold_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sanskrit_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "movement_kind": {
+            "type": "string"
+          },
+          "load_mode": {
+            "type": "string"
+          },
+          "how_to": {
+            "type": "string"
+          },
+          "form_cues": {
+            "type": "string"
+          },
+          "common_faults": {
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "equipment": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "muscles": {
+            "items": {
+              "$ref": "#/components/schemas/MovementMuscleInput"
+            },
+            "type": "array"
+          },
+          "favorite": {
+            "type": "boolean"
+          },
+          "measurable_rom": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "description": "MovementCreate is the create body. Name and MovementKind are required (the handler validates); everything else has a sensible zero."
+      },
+      "MovementMuscle": {
+        "properties": {
+          "muscle": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "description": "primary | secondary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "muscle",
+          "region",
+          "role"
+        ],
+        "description": "MovementMuscle is one primary/secondary muscle tag on a movement, joined with the muscle's region for display and region filtering."
+      },
+      "MovementMuscleInput": {
+        "properties": {
+          "muscle": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "description": "MovementMuscleInput is the write shape for a muscle tag — region is derived from the muscles lookup on the server, never supplied by the client."
+      },
+      "MovementUpdate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "movement_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "load_mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "favorite": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tags": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "equipment": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "how_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "form_cues": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "common_faults": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "default_sets": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "default_reps": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "default_hold_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sanskrit_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "measurable_rom": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "muscles": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MovementMuscleInput"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "description": "MovementUpdate is a partial update: a nil pointer means \"leave unchanged\". Slice/muscle fields use pointers so an explicit empty array clears the set while omitting the field leaves it as-is."
+      },
+      "Muscle": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "region"
+        ],
+        "description": "Muscle is a row of the muscle lookup — name plus the region it belongs to."
+      },
+      "PreviousActuals": {
+        "properties": {
+          "reps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "load": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "performed_on": {
+            "type": "string"
+          },
+          "sets": {
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reps",
+          "load",
+          "performed_on",
+          "sets"
+        ],
+        "description": "PreviousActuals is the last recorded performance of a movement before the session being viewed — the number to beat, shown inline next to each input on the logging screen. Null when the movement has never been performed. Populated on session detail only; list responses leave it nil.\n\nSets is how many sets were logged and Reps/Load come from the last of them, which is the working set once warmups are in the same list."
+      },
+      "RelatedMovement": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "movement_kind": {
+            "type": "string"
+          },
+          "relationship_kind": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "favorite": {
+            "type": "boolean"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "movement_kind",
+          "relationship_kind",
+          "id",
+          "favorite"
+        ],
+        "description": "RelatedMovement is a compact summary of a movement reached through a relationship (an alternate, antagonist, ...), embedded on a movement's detail read. It carries enough to render the swap/see-also lists and to link through."
+      },
+      "RelationshipInput": {
+        "properties": {
+          "relationship_kind": {
+            "type": "string"
+          },
+          "related_movement_id": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "description": "RelationshipInput is the write shape for POST /movements/{id}/related — the target movement and the kind of relationship. relationship_kind is FK-validated against the lookup server-side; an unknown kind is a 409."
+      },
+      "Review": {
+        "properties": {
+          "schema_version": {
+            "type": "integer"
+          },
+          "since": {
+            "type": "string"
+          },
+          "until": {
+            "type": "string"
+          },
+          "active_cycles": {
+            "items": {
+              "$ref": "#/components/schemas/Cycle"
+            },
+            "type": "array"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/WorkoutSession"
+            },
+            "type": "array"
+          },
+          "measurements": {
+            "items": {
+              "$ref": "#/components/schemas/Measurement"
+            },
+            "type": "array"
+          },
+          "log_entries": {
+            "items": {
+              "$ref": "#/components/schemas/FitnessLogEntry"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object",
+        "required": [
+          "schema_version",
+          "since",
+          "until",
+          "active_cycles",
+          "sessions",
+          "measurements",
+          "log_entries"
+        ],
+        "description": "Review is the capstone read: recent training reality pulled into one structured payload so Claude can reason about the next mesocycle in-conversation and persist the draft with ordinary cycle writes. There is no server-side LLM — this endpoint only assembles the history; the reasoning happens wherever the CLI's JSON is read.\n\nSince and Until are the first and last days (\"2006-01-02\") the window covers, echoed back so the reader knows the span it is seeing, and empty where the caller left that side open. ActiveCycles gives the current plan as context (\"what's next\"); the three history slices are what actually got done, measured, and felt over the window. SchemaVersion is ReviewSchemaVersion, so a reader built for an older shape can refuse the payload rather than half-read it."
+      },
+      "SessionMovement": {
+        "properties": {
+          "target_sets": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target_reps": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target_load": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PreviousActuals"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/SessionSet"
+            },
+            "type": "array"
+          },
+          "movement_name": {
+            "type": "string"
+          },
+          "movement_kind": {
+            "type": "string"
+          },
+          "load_mode": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "movement_id": {
+            "type": "integer"
+          },
+          "position": {
+            "type": "integer"
+          },
+          "done": {
+            "type": "boolean"
+          }
+        },
+        "type": "object",
+        "required": [
+          "target_sets",
+          "target_reps",
+          "target_load",
+          "previous",
+          "sets",
+          "movement_name",
+          "movement_kind",
+          "load_mode",
+          "notes",
+          "id",
+          "movement_id",
+          "position",
+          "done"
+        ],
+        "description": "SessionMovement is one movement within a session: the target it was performed against, and the sets that were actually performed. It embeds the movement's name, kind and load mode (denormalized on read) so a session renders in a single GET — LoadMode is what tells the logging screen whether to ask for a weight at all.\n\nTarget_* is the prescription, copied from the workout when the session starts from a template and left empty when it doesn't. It is never overwritten by performance; that is what Sets is for.\n\nDone is derived: it flips true once the logged sets reach TargetSets. It stays writable so stopping early on purpose can be recorded as a decision."
+      },
+      "SessionMovementInput": {
+        "properties": {
+          "target_sets": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target_reps": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target_load": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "type": "string"
+          },
+          "movement_id": {
+            "type": "integer"
+          },
+          "done": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "description": "SessionMovementInput is the write shape for adding a movement to a session — the entries of a free-form session at create time, and every movement appended to a session afterwards. A session started from a workout copies its entries server-side instead, so nothing on the template path sends this.\n\nThe target_* fields exist for the case where a movement is added mid-session with an intention (\"3 × 8 at 100\") rather than logged blind; sets are logged separately."
+      },
+      "SessionMovementUpdate": {
+        "properties": {
+          "movement_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "done": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target_sets": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target_reps": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target_load": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "description": "SessionMovementUpdate is a partial update of one logged entry: a nil field is left unchanged. Done overrides the derived value; target_* edit the plan for this session without touching the workout it came from. MovementID re-points the entry at an alternate (the mid-session swap), carrying the target and the already-logged sets to the substitute — the design's \"target carries over to the swap.\""
+      },
+      "SessionPromote": {
+        "properties": {
+          "theme": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "estimated_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "description": "SessionPromote is the write shape for turning a free-form session into a reusable workout template: the session's logged sets become the prescription, so the only thing the caller supplies is how to label the workout. Name is required and must be unique (workouts.name is the natural key)."
+      },
+      "SessionSet": {
+        "properties": {
+          "logged_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "load": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hold_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "set_kind": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "position": {
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "logged_at",
+          "reps",
+          "load",
+          "hold_seconds",
+          "set_kind",
+          "notes",
+          "id",
+          "position"
+        ],
+        "description": "SessionSet is one set as it was performed. Sets are the record of what happened; the entry's target_* is the plan they are measured against, and the two are deliberately not the same fields.\n\nLoad stays free text to match the prescription (\"80% 1RM\", \"2 plates\"). Reps is an int because SetKind absorbs \"AMRAP\" and HoldSeconds absorbs \"30s\", so nothing is left for prose to carry. Every value is nullable: a set that happened is worth recording even when nothing about it was measured."
+      },
+      "SessionSetInput": {
+        "properties": {
+          "reps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "load": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hold_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "set_kind": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "description": "SessionSetInput logs one set. Every field is optional: an empty body carries the previous set forward, which is what makes logging a set one tap. SetKind defaults to \"working\" when empty."
+      },
+      "SessionSetUpdate": {
+        "properties": {
+          "reps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "load": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hold_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "set_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "description": "SessionSetUpdate is a partial update of one logged set: a nil field is left unchanged."
+      },
+      "SessionStats": {
+        "properties": {
+          "by_week": {
+            "items": {
+              "$ref": "#/components/schemas/WeekCount"
+            },
+            "type": "array"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "last_30_days": {
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "by_week",
+          "total",
+          "last_30_days"
+        ],
+        "description": "SessionStats summarizes logged sessions: the total, the trailing-30-day count, and a by-week frequency series for the recent window."
+      },
+      "StatsSummary": {
+        "properties": {
+          "schema_version": {
+            "type": "integer"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/MetricTrend"
+            },
+            "type": "array"
+          },
+          "library": {
+            "$ref": "#/components/schemas/LibraryStats"
+          },
+          "sessions": {
+            "$ref": "#/components/schemas/SessionStats"
+          }
+        },
+        "type": "object",
+        "required": [
+          "schema_version",
+          "metrics",
+          "library",
+          "sessions"
+        ],
+        "description": "StatsSummary is the whole stats-page payload: every metric's trend, plus library and session summaries. One GET renders the page. SchemaVersion is StatsSchemaVersion, so a reader built for an older shape can refuse the payload rather than half-read it."
+      },
+      "TrendPoint": {
+        "properties": {
+          "measured_on": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number"
+          }
+        },
+        "type": "object",
+        "required": [
+          "measured_on",
+          "value"
+        ],
+        "description": "TrendPoint is one (date, value) in a metric's series, ordered oldest-first so a chart plots left-to-right in time."
+      },
+      "WeekCount": {
+        "properties": {
+          "week_start": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "week_start",
+          "count"
+        ],
+        "description": "WeekCount is sessions logged in the week beginning WeekStart (a Monday), the session-frequency series."
+      },
+      "Workout": {
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "theme": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "estimated_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "movements": {
+            "items": {
+              "$ref": "#/components/schemas/WorkoutMovement"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "favorite": {
+            "type": "boolean"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created_at",
+          "updated_at",
+          "theme",
+          "estimated_minutes",
+          "name",
+          "notes",
+          "tags",
+          "movements",
+          "id",
+          "favorite"
+        ],
+        "description": "Workout is the full DB-owned record: a themed, ordered composition of movements. Movements is embedded on read (empty in list responses, populated on detail), mirroring how a movement embeds its muscles."
+      },
+      "WorkoutCreate": {
+        "properties": {
+          "theme": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "estimated_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "movements": {
+            "items": {
+              "$ref": "#/components/schemas/WorkoutMovementInput"
+            },
+            "type": "array"
+          },
+          "favorite": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "description": "WorkoutCreate is the create body. Name is required (the handler validates). Movements may be supplied to build a complete workout in one call — the write path seed/import uses — or omitted and added later via the sub-resource."
+      },
+      "WorkoutMovement": {
+        "properties": {
+          "sets": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reps": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "load": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rest_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "superset_group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "movement_name": {
+            "type": "string"
+          },
+          "movement_kind": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "movement_id": {
+            "type": "integer"
+          },
+          "position": {
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sets",
+          "reps",
+          "load",
+          "rest_seconds",
+          "superset_group",
+          "movement_name",
+          "movement_kind",
+          "notes",
+          "id",
+          "movement_id",
+          "position"
+        ],
+        "description": "WorkoutMovement is one prescribed movement in a workout, in order. It embeds the movement's name and kind (denormalized on read) so a workout renders in a single GET without a second lookup per entry. The prescription fields (sets, reps, load, ...) are nullable — a bodyweight circuit may set none of them."
+      },
+      "WorkoutMovementInput": {
+        "properties": {
+          "sets": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reps": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "load": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rest_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "superset_group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "type": "string"
+          },
+          "movement_id": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "description": "WorkoutMovementInput is the write shape for one entry — used both when creating a workout with its movements in one call (seed/import) and when adding a single movement to an existing workout. Position is implied by array order on create and assigned server-side (append) on a single add."
+      },
+      "WorkoutMovementOrder": {
+        "properties": {
+          "entry_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "description": "WorkoutMovementOrder is the reorder body: the entry ids in their desired order. The repository rewrites positions to 1..n from this list."
+      },
+      "WorkoutMovementUpdate": {
+        "properties": {
+          "movement_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sets": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reps": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "load": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rest_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "superset_group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "description": "WorkoutMovementUpdate is a partial update of one entry: a nil field is left unchanged. MovementID re-points the entry at a different movement — the swap action — carrying the existing prescription to the substitute for free."
+      },
+      "WorkoutSession": {
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "workout_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "workout_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "duration_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "felt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "performed_on": {
+            "type": "string"
+          },
+          "overall_notes": {
+            "type": "string"
+          },
+          "movements": {
+            "items": {
+              "$ref": "#/components/schemas/SessionMovement"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created_at",
+          "finished_at",
+          "workout_id",
+          "workout_name",
+          "duration_minutes",
+          "felt",
+          "performed_on",
+          "overall_notes",
+          "movements",
+          "id"
+        ],
+        "description": "WorkoutSession is a workout performed on a date — the instance, distinct from the Workout template. WorkoutName is the template's name (null for a free-form session or one whose template was deleted). Movements is embedded on read (empty in list responses, populated on detail). PerformedOn is a calendar date on the wire (\"2006-01-02\"), stored in a Postgres DATE column.\n\nFinishedAt is null while the session is being logged. It is the only thing that separates training happening right now from history, and it is what the app offers to resume."
+      },
+      "WorkoutSessionCreate": {
+        "properties": {
+          "workout_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "duration_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "felt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "performed_on": {
+            "type": "string"
+          },
+          "overall_notes": {
+            "type": "string"
+          },
+          "movements": {
+            "items": {
+              "$ref": "#/components/schemas/SessionMovementInput"
+            },
+            "type": "array"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "description": "WorkoutSessionCreate starts a session. If WorkoutID is set, the workout's prescribed movements are copied in as the session's targets (start-from-template, the primary flow); otherwise Movements builds a free-form session. PerformedOn defaults to today when empty."
+      },
+      "WorkoutSessionUpdate": {
+        "properties": {
+          "performed_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "duration_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "overall_notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "felt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "description": "WorkoutSessionUpdate is a partial update of session-level fields; the logged movements are managed through the sub-resource PATCH. A nil pointer means \"leave unchanged\"."
+      },
+      "WorkoutUpdate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "theme": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tags": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "favorite": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "estimated_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "description": "WorkoutUpdate is a partial update of workout-level fields; the movement list is managed through the sub-resource endpoints, not here. A nil pointer means \"leave unchanged\"; Tags uses a pointer-to-slice so an explicit empty array clears it."
+      }
+    },
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "meso's API: the movement library, and the workouts, cycles, sessions, measurements and journal built from it. A person's bearer token reaches every route, and a route marked for the admin group answers 403 to anyone outside it. A service's token reaches only the routes its scopes list. A client reads /.well-known/oauth-protected-resource before it holds a token, to learn which identity provider issues one.",
+    "title": "meso",
+    "version": "1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/.well-known/oauth-protected-resource": {
+      "get": {
+        "operationId": "readProtectedResourceMetadata",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "authorization_servers": {
+                      "description": "The issuer of the tokens the API accepts.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "resource": {
+                      "description": "The API's URL, which a client checks against the URL it read the document for.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "resource",
+                    "authorization_servers"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The RFC 9728 protected resource metadata"
+          }
+        },
+        "security": [],
+        "summary": "Read which identity provider issues the tokens this API accepts"
+      }
+    },
+    "/api/v1/": {
+      "get": {
+        "operationId": "describeAPI",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Name the API"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Name the API"
+      }
+    },
+    "/api/v1/cycles": {
+      "get": {
+        "operationId": "listCycles",
+        "parameters": [
+          {
+            "description": "Status keeps the cycles in one status: planned, active, paused or completed.",
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Search keeps the cycles whose name or goal holds every word.",
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Cycle"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "List the cycles the query keeps, by status, then name"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "List the cycles the query keeps, by status, then name"
+      },
+      "post": {
+        "operationId": "createCycle",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CycleCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cycle"
+                }
+              }
+            },
+            "description": "Create a cycle, with its workouts where the body names them"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Create a cycle, with its workouts where the body names them"
+      }
+    },
+    "/api/v1/cycles/{id}": {
+      "delete": {
+        "operationId": "deleteCycle",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Delete a cycle and its sequence"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Delete a cycle and its sequence"
+      },
+      "get": {
+        "operationId": "readCycle",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cycle"
+                }
+              }
+            },
+            "description": "Read one cycle with its workouts in order"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Read one cycle with its workouts in order"
+      },
+      "put": {
+        "operationId": "updateCycle",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CycleUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cycle"
+                }
+              }
+            },
+            "description": "Change the fields the body names on one cycle"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Change the fields the body names on one cycle"
+      }
+    },
+    "/api/v1/cycles/{id}/workouts": {
+      "patch": {
+        "operationId": "reorderCycleWorkouts",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CycleWorkoutOrder"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cycle"
+                }
+              }
+            },
+            "description": "Put a cycle's workouts in the order the body names"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Put a cycle's workouts in the order the body names"
+      },
+      "post": {
+        "operationId": "addCycleWorkout",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CycleWorkoutInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cycle"
+                }
+              }
+            },
+            "description": "Append a workout to a cycle, and read the cycle back"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Append a workout to a cycle, and read the cycle back"
+      }
+    },
+    "/api/v1/cycles/{id}/workouts/{entryID}": {
+      "delete": {
+        "operationId": "removeCycleWorkout",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entryID",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cycle"
+                }
+              }
+            },
+            "description": "Remove one workout from a cycle, and read the cycle back"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Remove one workout from a cycle, and read the cycle back"
+      },
+      "patch": {
+        "operationId": "updateCycleWorkout",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entryID",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CycleWorkoutUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cycle"
+                }
+              }
+            },
+            "description": "Change or swap one workout of a cycle"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Change or swap one workout of a cycle"
+      }
+    },
+    "/api/v1/feedback": {
+      "get": {
+        "operationId": "listFeedback",
+        "parameters": [
+          {
+            "description": "Status keeps the feedback in one status: open or done.",
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Search keeps the feedback whose body holds it, in any case.",
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Feedback"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "List the feedback the query keeps, newest first, for the admin group"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "List the feedback the query keeps, newest first, for the admin group"
+      },
+      "post": {
+        "operationId": "createFeedback",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Feedback"
+                }
+              }
+            },
+            "description": "Capture feedback about meso"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Capture feedback about meso"
+      }
+    },
+    "/api/v1/feedback/{id}": {
+      "delete": {
+        "operationId": "deleteFeedback",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Delete one piece of feedback, for the admin group"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Delete one piece of feedback, for the admin group"
+      },
+      "get": {
+        "operationId": "readFeedback",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Feedback"
+                }
+              }
+            },
+            "description": "Read one piece of feedback, for the admin group"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Read one piece of feedback, for the admin group"
+      },
+      "put": {
+        "operationId": "updateFeedback",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Feedback"
+                }
+              }
+            },
+            "description": "Change the fields the body names on one piece of feedback, for the admin group"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Change the fields the body names on one piece of feedback, for the admin group"
+      }
+    },
+    "/api/v1/log": {
+      "get": {
+        "operationId": "listLogEntries",
+        "parameters": [
+          {
+            "description": "Since is the RFC 3339 instant the window starts at. A row dated on the day it falls on, in its own offset, is inside.",
+            "in": "query",
+            "name": "since",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Until is the RFC 3339 instant the window ends before, exclusive.",
+            "in": "query",
+            "name": "until",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Tag keeps the entries carrying the tag.",
+            "in": "query",
+            "name": "tag",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FitnessLogEntry"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "List the journal entries the query keeps, newest first"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "List the journal entries the query keeps, newest first"
+      },
+      "post": {
+        "operationId": "createLogEntry",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FitnessLogEntryCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FitnessLogEntry"
+                }
+              }
+            },
+            "description": "Write a journal entry"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Write a journal entry"
+      }
+    },
+    "/api/v1/log/{id}": {
+      "delete": {
+        "operationId": "deleteLogEntry",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Delete one journal entry"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Delete one journal entry"
+      },
+      "get": {
+        "operationId": "readLogEntry",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FitnessLogEntry"
+                }
+              }
+            },
+            "description": "Read one journal entry"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Read one journal entry"
+      },
+      "put": {
+        "operationId": "updateLogEntry",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FitnessLogEntryUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FitnessLogEntry"
+                }
+              }
+            },
+            "description": "Change the fields the body names on one journal entry"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Change the fields the body names on one journal entry"
+      }
+    },
+    "/api/v1/measurements": {
+      "get": {
+        "operationId": "listMeasurements",
+        "parameters": [
+          {
+            "description": "Since is the RFC 3339 instant the window starts at. A row dated on the day it falls on, in its own offset, is inside.",
+            "in": "query",
+            "name": "since",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Until is the RFC 3339 instant the window ends before, exclusive.",
+            "in": "query",
+            "name": "until",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Metric keeps the readings of the metric with that name.",
+            "in": "query",
+            "name": "metric",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Measurement"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "List the readings the query keeps, newest first"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "List the readings the query keeps, newest first"
+      },
+      "post": {
+        "operationId": "recordMeasurement",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeasurementCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Measurement"
+                }
+              }
+            },
+            "description": "Record one reading of a metric"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Record one reading of a metric"
+      }
+    },
+    "/api/v1/measurements/{id}": {
+      "delete": {
+        "operationId": "deleteMeasurement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Delete one reading"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Delete one reading"
+      },
+      "get": {
+        "operationId": "readMeasurement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Measurement"
+                }
+              }
+            },
+            "description": "Read one reading"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Read one reading"
+      },
+      "put": {
+        "operationId": "updateMeasurement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeasurementUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Measurement"
+                }
+              }
+            },
+            "description": "Change the fields the body names on one reading"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Change the fields the body names on one reading"
+      }
+    },
+    "/api/v1/metrics": {
+      "get": {
+        "operationId": "listMetrics",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MetricDefinition"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "List every defined metric"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "List every defined metric"
+      },
+      "post": {
+        "operationId": "defineMetric",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MetricDefinitionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricDefinition"
+                }
+              }
+            },
+            "description": "Define a metric"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Define a metric"
+      }
+    },
+    "/api/v1/metrics/{name}": {
+      "delete": {
+        "operationId": "deleteMetric",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Delete a metric that no reading references"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Delete a metric that no reading references"
+      },
+      "get": {
+        "operationId": "readMetric",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricDefinition"
+                }
+              }
+            },
+            "description": "Read one metric's definition"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Read one metric's definition"
+      },
+      "put": {
+        "operationId": "updateMetric",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MetricDefinitionUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricDefinition"
+                }
+              }
+            },
+            "description": "Change the fields the body names on one metric"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Change the fields the body names on one metric"
+      }
+    },
+    "/api/v1/metrics/{name}/trend": {
+      "get": {
+        "operationId": "readMetricTrend",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Since is the RFC 3339 instant the window starts at. A row dated on the day it falls on, in its own offset, is inside.",
+            "in": "query",
+            "name": "since",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Until is the RFC 3339 instant the window ends before, exclusive.",
+            "in": "query",
+            "name": "until",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricTrend"
+                }
+              }
+            },
+            "description": "Read one metric's readings in the window, with their summary"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Read one metric's readings in the window, with their summary"
+      }
+    },
+    "/api/v1/movements": {
+      "get": {
+        "operationId": "listMovements",
+        "parameters": [
+          {
+            "description": "Kind keeps the movements of one movement kind, such as exercise.",
+            "in": "query",
+            "name": "kind",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Favorite keeps the favorites where true, and the rest where false.",
+            "in": "query",
+            "name": "favorite",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Tag keeps the movements carrying the tag.",
+            "in": "query",
+            "name": "tag",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Equipment keeps the movements that use the equipment.",
+            "in": "query",
+            "name": "equipment",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Muscle keeps the movements tagged with the muscle.",
+            "in": "query",
+            "name": "muscle",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Region keeps the movements tagged with a muscle in the region.",
+            "in": "query",
+            "name": "region",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Search keeps the movements whose name or tags hold every word.",
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "LoadMode keeps the movements of one load mode.",
+            "in": "query",
+            "name": "load_mode",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Movement"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "List the movements the query keeps, by name"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "List the movements the query keeps, by name"
+      },
+      "post": {
+        "operationId": "createMovement",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MovementCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Movement"
+                }
+              }
+            },
+            "description": "Create a movement"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Create a movement"
+      }
+    },
+    "/api/v1/movements/{id}": {
+      "delete": {
+        "operationId": "deleteMovement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Delete a movement that nothing references"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Delete a movement that nothing references"
+      },
+      "get": {
+        "operationId": "readMovement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Movement"
+                }
+              }
+            },
+            "description": "Read one movement with its muscles and related movements"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Read one movement with its muscles and related movements"
+      },
+      "put": {
+        "operationId": "updateMovement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MovementUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Movement"
+                }
+              }
+            },
+            "description": "Change the fields the body names on one movement"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Change the fields the body names on one movement"
+      }
+    },
+    "/api/v1/movements/{id}/related": {
+      "post": {
+        "operationId": "addRelatedMovement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RelationshipInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Movement"
+                }
+              }
+            },
+            "description": "Relate another movement to this one, and read this one back"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Relate another movement to this one, and read this one back"
+      }
+    },
+    "/api/v1/movements/{id}/related/{rid}": {
+      "delete": {
+        "operationId": "removeRelatedMovement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "rid",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Kind removes only the relationship of that relationship kind, where the two movements hold several.",
+            "in": "query",
+            "name": "kind",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Movement"
+                }
+              }
+            },
+            "description": "Drop this movement's relationships to another, and read this one back"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Drop this movement's relationships to another, and read this one back"
+      }
+    },
+    "/api/v1/muscles": {
+      "get": {
+        "operationId": "listMuscles",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Muscle"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "List the muscles a movement may be tagged with"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "List the muscles a movement may be tagged with"
+      }
+    },
+    "/api/v1/review": {
+      "get": {
+        "operationId": "readReview",
+        "parameters": [
+          {
+            "description": "Since is the RFC 3339 instant the window starts at. A row dated on the day it falls on, in its own offset, is inside.",
+            "in": "query",
+            "name": "since",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Until is the RFC 3339 instant the window ends before, exclusive.",
+            "in": "query",
+            "name": "until",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Review"
+                }
+              }
+            },
+            "description": "Read the active cycles and the window's sessions, readings and journal"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Read the active cycles and the window's sessions, readings and journal"
+      }
+    },
+    "/api/v1/sessions": {
+      "get": {
+        "operationId": "listSessions",
+        "parameters": [
+          {
+            "description": "Since is the RFC 3339 instant the window starts at. A row dated on the day it falls on, in its own offset, is inside.",
+            "in": "query",
+            "name": "since",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Until is the RFC 3339 instant the window ends before, exclusive.",
+            "in": "query",
+            "name": "until",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "description": "WorkoutID keeps the sessions started from one workout.",
+            "in": "query",
+            "name": "workout_id",
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Unfinished keeps the sessions still being logged, which is how the app finds the one to offer resuming.",
+            "in": "query",
+            "name": "unfinished",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WorkoutSession"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "List the sessions the query keeps, newest first"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "List the sessions the query keeps, newest first"
+      },
+      "post": {
+        "operationId": "createSession",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkoutSessionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutSession"
+                }
+              }
+            },
+            "description": "Start a session, from a workout where the body names one"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Start a session, from a workout where the body names one"
+      }
+    },
+    "/api/v1/sessions/{id}": {
+      "delete": {
+        "operationId": "deleteSession",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Delete a session with everything logged in it"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Delete a session with everything logged in it"
+      },
+      "get": {
+        "operationId": "readSession",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutSession"
+                }
+              }
+            },
+            "description": "Read one session with its movements and sets"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Read one session with its movements and sets"
+      },
+      "put": {
+        "operationId": "updateSession",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkoutSessionUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutSession"
+                }
+              }
+            },
+            "description": "Change the fields the body names on one session"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Change the fields the body names on one session"
+      }
+    },
+    "/api/v1/sessions/{id}/finish": {
+      "post": {
+        "operationId": "finishSession",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutSession"
+                }
+              }
+            },
+            "description": "End a session, which a second call leaves ended"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "End a session, which a second call leaves ended"
+      }
+    },
+    "/api/v1/sessions/{id}/movements": {
+      "post": {
+        "operationId": "addSessionMovement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionMovementInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutSession"
+                }
+              }
+            },
+            "description": "Append a movement to a session, and read the session back"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Append a movement to a session, and read the session back"
+      }
+    },
+    "/api/v1/sessions/{id}/movements/{entryID}": {
+      "delete": {
+        "operationId": "removeSessionMovement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entryID",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutSession"
+                }
+              }
+            },
+            "description": "Remove one movement and its sets from a session"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Remove one movement and its sets from a session"
+      },
+      "patch": {
+        "operationId": "updateSessionMovement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entryID",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionMovementUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutSession"
+                }
+              }
+            },
+            "description": "Change, mark done or swap one movement of a session"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Change, mark done or swap one movement of a session"
+      }
+    },
+    "/api/v1/sessions/{id}/movements/{entryID}/sets": {
+      "post": {
+        "operationId": "addSessionSet",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entryID",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionSetInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutSession"
+                }
+              }
+            },
+            "description": "Log one set, where an empty object repeats the last one"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Log one set, where an empty object repeats the last one"
+      }
+    },
+    "/api/v1/sessions/{id}/movements/{entryID}/sets/{setID}": {
+      "delete": {
+        "operationId": "removeSessionSet",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entryID",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "setID",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutSession"
+                }
+              }
+            },
+            "description": "Remove one logged set"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Remove one logged set"
+      },
+      "patch": {
+        "operationId": "updateSessionSet",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entryID",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "setID",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionSetUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkoutSession"
+                }
+              }
+            },
+            "description": "Correct one logged set"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Correct one logged set"
+      }
+    },
+    "/api/v1/sessions/{id}/workout": {
+      "post": {
+        "operationId": "promoteSession",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionPromote"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workout"
+                }
+              }
+            },
+            "description": "Make a workout from what a session performed"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Make a workout from what a session performed"
+      }
+    },
+    "/api/v1/stats": {
+      "get": {
+        "operationId": "readStats",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatsSummary"
+                }
+              }
+            },
+            "description": "Read every metric's trend with the library and session summaries"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Read every metric's trend with the library and session summaries"
+      }
+    },
+    "/api/v1/workouts": {
+      "get": {
+        "operationId": "listWorkouts",
+        "parameters": [
+          {
+            "description": "Theme keeps the workouts of one theme.",
+            "in": "query",
+            "name": "theme",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Tag keeps the workouts carrying the tag.",
+            "in": "query",
+            "name": "tag",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Search keeps the workouts whose name, theme or tags hold every word.",
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Favorite keeps the favorites where true, and the rest where false.",
+            "in": "query",
+            "name": "favorite",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Workout"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "List the workouts the query keeps, by name"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "List the workouts the query keeps, by name"
+      },
+      "post": {
+        "operationId": "createWorkout",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkoutCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workout"
+                }
+              }
+            },
+            "description": "Create a workout, with its movements where the body names them"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Create a workout, with its movements where the body names them"
+      }
+    },
+    "/api/v1/workouts/{id}": {
+      "delete": {
+        "operationId": "deleteWorkout",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Delete a workout that no cycle holds"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Delete a workout that no cycle holds"
+      },
+      "get": {
+        "operationId": "readWorkout",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workout"
+                }
+              }
+            },
+            "description": "Read one workout with its movements in order"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Read one workout with its movements in order"
+      },
+      "put": {
+        "operationId": "updateWorkout",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkoutUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workout"
+                }
+              }
+            },
+            "description": "Change the fields the body names on one workout"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Change the fields the body names on one workout"
+      }
+    },
+    "/api/v1/workouts/{id}/movements": {
+      "patch": {
+        "operationId": "reorderWorkoutMovements",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkoutMovementOrder"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workout"
+                }
+              }
+            },
+            "description": "Put a workout's movements in the order the body names"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Put a workout's movements in the order the body names"
+      },
+      "post": {
+        "operationId": "addWorkoutMovement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkoutMovementInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workout"
+                }
+              }
+            },
+            "description": "Append a movement to a workout, and read the workout back"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Append a movement to a workout, and read the workout back"
+      }
+    },
+    "/api/v1/workouts/{id}/movements/{entryID}": {
+      "delete": {
+        "operationId": "removeWorkoutMovement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entryID",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workout"
+                }
+              }
+            },
+            "description": "Remove one movement from a workout, and read the workout back"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Remove one movement from a workout, and read the workout back"
+      },
+      "patch": {
+        "operationId": "updateWorkoutMovement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entryID",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkoutMovementUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workout"
+                }
+              }
+            },
+            "description": "Change or swap one movement of a workout"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The error every answer other than a 2xx carries"
+          }
+        },
+        "summary": "Change or swap one movement of a workout"
+      }
+    }
+  },
+  "security": [
+    {
+      "bearer": []
+    }
+  ]
+}

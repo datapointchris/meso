@@ -33,3 +33,60 @@ jobs:
       components: '{"docker":[{"dir":"."}],"go":[{"dir":"api"},{"dir":"cli"}],"vue":[{"dir":"web"}]}'
       hooks: '["check-yaml","check-toml","check-json","end-of-file-fixer","trailing-whitespace","check-executables-have-shebangs","check-shebang-scripts-are-executable","check-added-large-files","check-merge-conflict","mixed-line-ending","check-case-conflict","detect-private-key","gitleaks","check-json5","markdownlint","shellcheck","shfmt","bats","codespell","gofumpt-api","golangci-lint-api","gofumpt-cli","golangci-lint-cli","go-vet-repo-mod","go-build-repo-mod","go-mod-tidy-repo","vue-eslint","vue-prettier","vue-typecheck","hadolint","docker-compose-config","jactionlint","sqlfluff-lint"]'
       runs-on: '["ubuntu-26.04"]'
+
+# > custom:after:all - openapi.json is current and breaks no installed client
+#
+# A job of its own, because the shared workflow owns each component's job.
+
+  # The phone app's client is generated from openapi.json, and an installed app
+  # keeps calling the routes it was built with. So this job fails where the
+  # committed document is stale, and where the document breaks a route that the
+  # base served.
+  openapi-document:
+    # forge guard: the job's own condition is the last term
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.validate.outputs.passed != 'true' && needs.validate.result == 'success' }}
+    needs: validate
+    name: OpenAPI document
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install the Go that api/go.mod names
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: api/go.mod
+          cache-dependency-path: |
+            api/go.sum
+            tools/go.sum
+
+      - name: Refuse a stale openapi.json
+        run: tools/check-api-spec-is-current
+
+      # BASE is the base of the pull request, or the commit before the push to
+      # main. The checkout is shallow, so the base is fetched, and a failed fetch
+      # fails the step rather than skipping the check. Only a base that holds no
+      # openapi.json has nothing to compare.
+      #
+      # oasdiff exits 0 on a breaking change unless --fail-on names a level. A
+      # generated client names each function after its operation id, and the
+      # API refuses a body field it does not know. So the severity levels raise
+      # a removed operation id and a removed request property to errors.
+      - name: Refuse a change to openapi.json that breaks an installed client
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -o pipefail
+          if [ -z "$BASE" ] || [ "$BASE" = 0000000000000000000000000000000000000000 ]; then
+            echo "::notice::this run names no base commit, so no breaking change is checked"
+            exit 0
+          fi
+          git fetch --quiet --no-tags --depth=1 origin "$BASE"
+          if ! git cat-file -e "$BASE:openapi.json" 2>/dev/null; then
+            echo "::notice::$BASE holds no openapi.json, so no breaking change is checked"
+            exit 0
+          fi
+          git show "$BASE:openapi.json" >"$RUNNER_TEMP/base-openapi.json"
+          go -C tools tool oasdiff breaking --fail-on ERR \
+            --severity-levels "$GITHUB_WORKSPACE/tools/oasdiff-severity-levels" \
+            "$RUNNER_TEMP/base-openapi.json" "$GITHUB_WORKSPACE/openapi.json"

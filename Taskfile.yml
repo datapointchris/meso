@@ -101,6 +101,17 @@ tasks:
     cmds:
       - MESO_ENV=development go run .
 
+  # The CI step runs the same script, because a runner installs no task.
+  api-spec-write:
+    desc: Write openapi.json from the route table's types
+    cmds:
+      - tools/write-api-spec
+
+  api-spec-check:
+    desc: Fail where openapi.json differs from what the route table's types write
+    cmds:
+      - tools/check-api-spec-is-current
+
   dev-db:seed:
     desc: Load the FK-backbone lookups into the dev database (idempotent)
     dir: api

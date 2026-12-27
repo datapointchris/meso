@@ -24,7 +24,19 @@ A resource flows through `models/` (wire structs + Create/Update/Filter shapes) 
 `repository/` (all pgx SQL) → `handlers/` (HTTP, maps repo errors to status codes) →
 routes in `handlers/router.go`. `migrations/` holds goose DDL only; the
 lookup rows live in `lookups/`, and `cmd/seed` writes them. Handler tests are
-testcontainers-backed (`handlers/main_test.go`) and write the same rows.
+testcontainers-backed (`handlers/main_test.go`) and write the same rows. The first
+test that asks for a pool starts the Postgres, so a test that reads none starts none.
+
+**Each row of `routeTable` names the types it reads and answers** (`handlers/route_types.go`).
+`handlers/openapi_document_test.go` reflects them into `openapi.json` at the repo's root,
+with each type's comment as its description. The phone app's client is generated from
+that document. So a route added or reshaped runs `task api-spec-write` and commits what
+it writes. `task api-spec-check` fails on a stale copy, and so does CI's `OpenAPI
+document` job. That job also runs `oasdiff breaking` against the base, which fails a
+removed answer field, a removed request field or a removed operation id. An answer
+field is required and its object stays open, so a client reads one added later. A
+request field is optional and its object is closed, as `decodeJSON` refuses an unknown
+one.
 
 ### CLI layering
 

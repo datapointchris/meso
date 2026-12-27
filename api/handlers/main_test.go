@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -31,49 +32,66 @@ import (
 	"meso/api/lookups"
 )
 
-// appDatabaseURL is the meso_app login every test's pool uses, as the server's
+// testDatabase holds the meso_app login every test's pool uses, as the server's
 // does, so a statement the role holds no grant for fails here rather than in
-// production. TestMain provisions it once: a throwaway testcontainers Postgres
-// by default, or TEST_DATABASE_URL when set, an escape hatch for a faster local
-// instance. The migrations and the lookup vocabulary go in up front as the
-// owner, from TEST_MIGRATION_DATABASE_URL, or TEST_DATABASE_URL where that is
-// unset.
-var appDatabaseURL string
+// production. The first test that asks for it provisions it, so a test that
+// reads no database, such as the document's, starts none. It is a throwaway
+// testcontainers Postgres by default, or TEST_DATABASE_URL when set, an escape
+// hatch for a faster local instance. The migrations and the lookup vocabulary go
+// in up front as the owner, from TEST_MIGRATION_DATABASE_URL, or
+// TEST_DATABASE_URL where that is unset.
+var testDatabase struct {
+	once      sync.Once
+	appURL    string
+	container *postgres.PostgresContainer
+	err       error
+}
+
+func appDatabaseURL(t *testing.T) string {
+	t.Helper()
+	testDatabase.once.Do(func() {
+		if databaseURL := os.Getenv("TEST_DATABASE_URL"); databaseURL != "" {
+			testDatabase.appURL = databaseURL
+			testDatabase.err = prepare(cmp.Or(os.Getenv("TEST_MIGRATION_DATABASE_URL"), databaseURL), databaseURL)
+			return
+		}
+		container, ownerURL, appURL, err := startPostgresContainer(context.Background())
+		if err != nil {
+			testDatabase.err = fmt.Errorf("starting postgres container: %w", err)
+			return
+		}
+		testDatabase.container, testDatabase.appURL = container, appURL
+		testDatabase.err = prepare(ownerURL, appURL)
+	})
+	if testDatabase.err != nil {
+		t.Fatal(testDatabase.err)
+	}
+	return testDatabase.appURL
+}
 
 func TestMain(m *testing.M) {
-	if databaseURL := os.Getenv("TEST_DATABASE_URL"); databaseURL != "" {
-		appDatabaseURL = databaseURL
-		mustPrepare(cmp.Or(os.Getenv("TEST_MIGRATION_DATABASE_URL"), databaseURL), databaseURL)
-		os.Exit(m.Run())
-	}
-
-	ctx := context.Background()
-	container, ownerURL, appURL, err := startPostgresContainer(ctx)
-	if err != nil {
-		log.Fatalf("starting postgres container: %v", err)
-	}
-	appDatabaseURL = appURL
-	mustPrepare(ownerURL, appURL)
-
 	code := m.Run()
 
 	// Terminate explicitly — os.Exit skips deferred calls.
-	if err := container.Terminate(ctx); err != nil {
-		log.Printf("terminating postgres container: %v", err)
+	if testDatabase.container != nil {
+		if err := testDatabase.container.Terminate(context.Background()); err != nil {
+			log.Printf("terminating postgres container: %v", err)
+		}
 	}
 	os.Exit(code)
 }
 
-func mustPrepare(ownerURL, appURL string) {
+func prepare(ownerURL, appURL string) error {
 	if err := runMigrations(ownerURL); err != nil {
-		log.Fatalf("migrating test database: %v", err)
+		return fmt.Errorf("migrating test database: %w", err)
 	}
 	if err := seedLookups(ownerURL); err != nil {
-		log.Fatalf("seeding lookups: %v", err)
+		return fmt.Errorf("seeding lookups: %w", err)
 	}
 	if err := checkBrowserSessionTables(appURL); err != nil {
-		log.Fatalf("checking the browser session tables against gobrowserlogin: %v", err)
+		return fmt.Errorf("checking the browser session tables against gobrowserlogin: %w", err)
 	}
+	return nil
 }
 
 // startPostgresContainer starts Postgres as its superuser, which runs the dev
@@ -164,7 +182,7 @@ func setupTestDB(t *testing.T) *database.TestPool {
 	t.Helper()
 	ctx := context.Background()
 
-	pool, err := database.NewPool(ctx, appDatabaseURL)
+	pool, err := database.NewPool(ctx, appDatabaseURL(t))
 	require.NoError(t, err)
 
 	t.Cleanup(func() {
