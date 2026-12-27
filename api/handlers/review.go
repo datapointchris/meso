@@ -19,7 +19,7 @@ func NewReviewHandler(repo *repository.ReviewRepo) *ReviewHandler {
 // active cycles plus the sessions, measurements, and log entries in the window into
 // one payload for Claude to reason over. An unparsable bound is a 400.
 func (h *ReviewHandler) Review(w http.ResponseWriter, r *http.Request) {
-	first, last, err := readWindow(r.URL.Query())
+	first, last, err := readWindow(r)
 	if err != nil {
 		writeBadRequest(w, err.Error())
 		return

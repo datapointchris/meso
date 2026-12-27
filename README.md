@@ -121,7 +121,7 @@ prompts. It fails instead, naming the flag that would have answered.
 | What should the next block be | `meso review --json`, read in a conversation | active cycles, recent sessions, measurements and journal entries |
 | What papercuts were captured | `meso admin feedback list` | feedback rows, for the admin group only |
 | Where is the CLI pointed | `meso auth status`, `meso config show` | the config file and the token store |
-| Script against the data | the REST API under `/api/v1/` | every resource |
+| Script against the data | the REST API under `/api/v1/`, which `openapi.json` describes | every resource |
 
 ## Defined by what it leaves out — every feature is measured against the exclusions
 

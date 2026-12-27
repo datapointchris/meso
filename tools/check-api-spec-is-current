@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Fail where openapi.json differs from what the route table's types write now.
+set -euo pipefail
+
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+
+"$root/tools/write-api-spec" "$scratch/openapi.json"
+
+if ! cmp -s "$root/openapi.json" "$scratch/openapi.json"; then
+  diff -u "$root/openapi.json" "$scratch/openapi.json" | head -40 >&2 || true
+  echo "openapi.json is stale against the route table's types. Run \`task api-spec-write\` and commit what it writes." >&2
+  exit 1
+fi

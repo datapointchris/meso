@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Write openapi.json from the route table's types. TestOpenAPIDocumentIsCurrent
+# writes the document where MESO_OPENAPI_DOCUMENT_OUT names, rather than
+# comparing it with the committed copy.
+#
+#   tools/write-api-spec           writes openapi.json at the repo's root
+#   tools/write-api-spec <file>    writes the same document to <file>
+set -euo pipefail
+
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+out=${1:-$root/openapi.json}
+mkdir -p "$(dirname "$out")"
+out="$(cd "$(dirname "$out")" && pwd)/$(basename "$out")"
+
+# -count=1 runs the test even where go test holds a cached pass, which would
+# write nothing.
+log=$(mktemp)
+trap 'rm -f "$log"' EXIT
+if ! (cd "$root/api" && MESO_OPENAPI_DOCUMENT_OUT="$out" \
+  go test ./handlers/ -run '^TestOpenAPIDocumentIsCurrent$' -count=1) >"$log" 2>&1; then
+  cat "$log" >&2
+  exit 1
+fi

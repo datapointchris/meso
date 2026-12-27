@@ -19,10 +19,14 @@ func NewLogHandler(repo *repository.LogRepo) *LogHandler {
 	return &LogHandler{repo: repo}
 }
 
-// List handles GET /api/v1/log with optional ?since=&until=&tag=.
+// List handles GET /api/v1/log with the optional filters LogQuery declares.
 func (h *LogHandler) List(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
-	first, last, err := readWindow(q)
+	query, err := readQuery[LogQuery](r)
+	if err != nil {
+		writeBadRequest(w, err.Error())
+		return
+	}
+	first, last, err := query.days()
 	if err != nil {
 		writeBadRequest(w, err.Error())
 		return
@@ -30,7 +34,7 @@ func (h *LogHandler) List(w http.ResponseWriter, r *http.Request) {
 	entries, err := h.repo.List(r.Context(), models.FitnessLogEntryFilter{
 		From: first,
 		To:   last,
-		Tag:  q.Get("tag"),
+		Tag:  query.Tag,
 	})
 	if err != nil {
 		if errors.Is(err, repository.ErrInvalid) {

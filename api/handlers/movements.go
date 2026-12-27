@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"strconv"
 
 	"meso/api/models"
 	"meso/api/repository"
@@ -18,30 +17,24 @@ func NewMovementHandler(movements *repository.MovementRepo) *MovementHandler {
 	return &MovementHandler{movements: movements}
 }
 
-// List handles GET /api/v1/movements with optional filters:
-// ?kind=&favorite=&tag=&equipment=&muscle=&region=&search=&load_mode=. Unknown params
-// are ignored; an unparsable favorite is a bad request.
+// List handles GET /api/v1/movements with the optional filters MovementsQuery
+// declares. Unknown params are ignored; an unparsable favorite is a bad request.
 func (h *MovementHandler) List(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
-	filter := models.MovementFilter{
-		Kind:      q.Get("kind"),
-		Tag:       q.Get("tag"),
-		Equipment: q.Get("equipment"),
-		Muscle:    q.Get("muscle"),
-		Region:    q.Get("region"),
-		Search:    q.Get("search"),
-		LoadMode:  q.Get("load_mode"),
+	query, err := readQuery[MovementsQuery](r)
+	if err != nil {
+		writeBadRequest(w, err.Error())
+		return
 	}
-	if raw := q.Get("favorite"); raw != "" {
-		fav, err := strconv.ParseBool(raw)
-		if err != nil {
-			writeBadRequest(w, fmt.Sprintf("invalid favorite %q: want true or false", raw))
-			return
-		}
-		filter.Favorite = &fav
-	}
-
-	movements, err := h.movements.List(r.Context(), filter)
+	movements, err := h.movements.List(r.Context(), models.MovementFilter{
+		Kind:      query.Kind,
+		LoadMode:  query.LoadMode,
+		Tag:       query.Tag,
+		Equipment: query.Equipment,
+		Muscle:    query.Muscle,
+		Region:    query.Region,
+		Search:    query.Search,
+		Favorite:  query.Favorite,
+	})
 	if err != nil {
 		writeInternalError(w, err)
 		return
@@ -185,8 +178,8 @@ func (h *MovementHandler) AddRelated(w http.ResponseWriter, r *http.Request) {
 }
 
 // RemoveRelated handles DELETE /api/v1/movements/{id}/related/{rid} — drop the
-// relationship(s) to {rid}; an optional ?kind= narrows to one kind. Returns the
-// refreshed movement.
+// relationship(s) to {rid}; RelatedQuery's optional kind narrows to one kind.
+// Returns the refreshed movement.
 func (h *MovementHandler) RemoveRelated(w http.ResponseWriter, r *http.Request) {
 	id, err := parseID(r.PathValue("id"))
 	if err != nil {
@@ -198,9 +191,13 @@ func (h *MovementHandler) RemoveRelated(w http.ResponseWriter, r *http.Request) 
 		writeBadRequest(w, err.Error())
 		return
 	}
-	kind := r.URL.Query().Get("kind")
+	query, err := readQuery[RelatedQuery](r)
+	if err != nil {
+		writeBadRequest(w, err.Error())
+		return
+	}
 
-	if err := h.movements.RemoveRelationship(r.Context(), id, relatedID, kind); err != nil {
+	if err := h.movements.RemoveRelationship(r.Context(), id, relatedID, query.Kind); err != nil {
 		if errors.Is(err, repository.ErrNotFound) {
 			writeNotFound(w, fmt.Sprintf("no such relationship from movement %d to %d", id, relatedID))
 			return

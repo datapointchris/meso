@@ -12,9 +12,11 @@ import (
 	"strings"
 )
 
-// errorResponse is the body of every error. Code and Field are set only on the
-// 422 writeDecodeError answers to a body field the API does not know.
-type errorResponse struct {
+// ErrorResponse is the body of every error. Error is the status's text, and
+// Message says what went wrong. Code is set where a client may branch on why:
+// unknown_field on the 422 for a body field this API does not know, which Field
+// names, or the reason the auth middleware refused the request.
+type ErrorResponse struct {
 	Error   string `json:"error"`
 	Message string `json:"message,omitempty"`
 	Code    string `json:"code,omitempty"`
@@ -34,7 +36,7 @@ func writeNoContent(w http.ResponseWriter) {
 }
 
 func writeError(w http.ResponseWriter, status int, msg string) {
-	writeJSON(w, status, errorResponse{Error: http.StatusText(status), Message: msg})
+	writeJSON(w, status, ErrorResponse{Error: http.StatusText(status), Message: msg})
 }
 
 func writeBadRequest(w http.ResponseWriter, msg string) { writeError(w, http.StatusBadRequest, msg) }
@@ -86,7 +88,7 @@ func unknownField(err error) (string, bool) {
 // the API does not know, and a 400 for a body it cannot read.
 func writeDecodeError(w http.ResponseWriter, err error) {
 	if unknown, ok := errors.AsType[*unknownFieldError](err); ok {
-		writeJSON(w, http.StatusUnprocessableEntity, errorResponse{
+		writeJSON(w, http.StatusUnprocessableEntity, ErrorResponse{
 			Error:   http.StatusText(http.StatusUnprocessableEntity),
 			Message: unknown.Error(),
 			Code:    "unknown_field",

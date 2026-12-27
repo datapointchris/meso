@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"strconv"
 
 	"github.com/google/uuid"
 
@@ -24,31 +23,26 @@ func NewSessionHandler(sessions *repository.SessionRepo, workouts *repository.Wo
 	return &SessionHandler{sessions: sessions, workouts: workouts}
 }
 
-// List handles GET /api/v1/sessions with optional filters:
-// ?workout_id=&since=&until=&unfinished=. unfinished is how the app finds the session
-// to offer resuming, so it takes no value beyond being present.
+// List handles GET /api/v1/sessions with the optional filters SessionsQuery declares.
+// unfinished is how the app finds the session to offer resuming, so it takes no value
+// beyond being present.
 func (h *SessionHandler) List(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
-	first, last, err := readWindow(q)
+	query, err := readQuery[SessionsQuery](r)
 	if err != nil {
 		writeBadRequest(w, err.Error())
 		return
 	}
-	filter := models.WorkoutSessionFilter{
+	first, last, err := query.days()
+	if err != nil {
+		writeBadRequest(w, err.Error())
+		return
+	}
+	sessions, err := h.sessions.List(r.Context(), models.WorkoutSessionFilter{
+		WorkoutID:  query.WorkoutID,
 		From:       first,
 		To:         last,
-		Unfinished: q.Has("unfinished") && q.Get("unfinished") != "false",
-	}
-	if raw := q.Get("workout_id"); raw != "" {
-		id, err := strconv.ParseInt(raw, 10, 64)
-		if err != nil {
-			writeBadRequest(w, fmt.Sprintf("invalid workout_id %q: want a number", raw))
-			return
-		}
-		filter.WorkoutID = &id
-	}
-
-	sessions, err := h.sessions.List(r.Context(), filter)
+		Unfinished: query.Unfinished,
+	})
 	if err != nil {
 		if errors.Is(err, repository.ErrInvalid) {
 			writeBadRequest(w, err.Error())
