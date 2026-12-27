@@ -656,7 +656,9 @@ A webhook 200 means the deploy script started, not that it succeeded. The receiv
 answers "did it deploy?", and `gh run list` does not. The receiver deploys only when the finished
 workflow's path is `release.yml`, so renaming that file stops every deploy. Dispatching
 `.github/workflows/redeploy.yml` sends the webhook again for its commit's newest finished
-`release.yml` run, which deploys that release again with no new commit.
+`release.yml` run, which deploys that release again with no new commit. Where that run succeeded
+without pushing a deploy directory, it sends the newest earlier run that pushed one. The deploy
+directory's push and the signed redeploy both run in reusable-workflows' `webapp-deploy.yml`.
 
 `docker-compose.yml` reads its secrets from env files that are never committed:
 `/etc/meso/.env.postgres` for Postgres and `/etc/meso/.env.api` for the API. It sets `PUBLIC_URL`

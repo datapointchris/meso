@@ -193,54 +193,22 @@ jobs:
   # and the job fails unless the registry serves the bytes rendered.
   #
   # The package is linked to this repository by the manifest's
-  # org.opencontainers.image.source annotation, which ORAS writes only when
-  # asked. A linked package takes the repository's visibility, so it is public
+  # org.opencontainers.image.source annotation, which the shared workflow
+  # writes. A linked package takes the repository's visibility, so it is public
   # from its first push.
   deploy-directory:
     name: Push the deploy directory
     needs: [images-published, images]
-    runs-on: ubuntu-26.04
-    # A stalled registry fails the job here rather than at Actions' six-hour default.
-    timeout-minutes: 10
+    uses: datapointchris/reusable-workflows/.github/workflows/webapp-deploy.yml@v1
     permissions:
       contents: read
       packages: write
-    defaults:
-      run:
-        shell: bash
-    steps:
-      # The login lands here, where ORAS is pointed at it, rather than in ~/.docker.
-      - name: Keep Docker's config inside the job
-        run: echo "DOCKER_CONFIG=$RUNNER_TEMP/docker" >> "$GITHUB_ENV"
-
-      - uses: actions/checkout@v7
-
-      # Pinned by version and by the SHA-256 its release publishes for the
-      # linux asset. A bump edits both.
-      - name: Install ORAS
-        env:
-          ORAS_VERSION: 1.4.0
-          ORAS_SHA256: d8e1dce2fd8ce996f1d901845b688eb0cf505a6082897606f053825bb47935d1
-        run: |
-          curl -fsSL --retry 5 --retry-delay 20 -o "$RUNNER_TEMP/oras.tar.gz" \
-            "https://github.com/oras-project/oras/releases/download/v$ORAS_VERSION/oras_${ORAS_VERSION}_linux_amd64.tar.gz"
-          echo "$ORAS_SHA256  $RUNNER_TEMP/oras.tar.gz" | sha256sum -c --quiet -
-          mkdir -p "$RUNNER_TEMP/bin"
-          tar -xzf "$RUNNER_TEMP/oras.tar.gz" -C "$RUNNER_TEMP/bin" oras
-          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-
-      # The token reaches docker on stdin, never on its command line.
-      - name: Log in to GitHub Container Registry
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: docker login "$REGISTRY" --username "$GITHUB_ACTOR" --password-stdin <<< "$GITHUB_TOKEN"
-
-      - name: Push the deploy directory and read it back
-        env:
-          VERSION: ${{ needs.images-published.outputs.version }}
-        run: |
-          release/push-deploy-directory --registry "$REGISTRY" --owner "$GITHUB_REPOSITORY_OWNER" \
-            --version "$VERSION" --revision "$GITHUB_SHA" --source "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+    with:
+      mode: deploy
+      deploy-directory: ghcr.io/${{ github.repository_owner }}/meso/deploy
+      images: |
+        ghcr.io/datapointchris/meso-api:latest=ghcr.io/${{ github.repository_owner }}/meso-api:${{ needs.images-published.outputs.version }}
+        ghcr.io/datapointchris/meso-web:latest=ghcr.io/${{ github.repository_owner }}/meso-web:${{ needs.images-published.outputs.version }}
 
   # The Go CLI is a nested module with its own version, tagged `cli/v1.2.3`
   # rather than a bare `v*`, so it cannot collide with the app's tag namespace.
