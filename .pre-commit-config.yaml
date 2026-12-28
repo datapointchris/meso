@@ -1,6 +1,10 @@
-# forge-toolchain: 79
+# forge-toolchain: 81
 fail_fast: true
 default_stages: [pre-commit]
+ci:
+  skip:
+    # The vue job already runs these tests in full.
+    - vitest
 repos:
 
 # generated:conventional-commits - Conventional commits
@@ -391,7 +395,10 @@ repos:
         entry: bash -c 'cd web && npx --no-install prettier --write .'
         language: system
         pass_filenames: false
-        files: '^web/.*\.(vue|js|ts|jsx|tsx|css|scss|json)$'
+        # Every type that `prettier --write .` formats, and prettier's own
+        # config. A change to a type it formats but files: skips would pass
+        # this hook and fail the next run over the whole tree.
+        files: '^web/(.*\.(vue|js|cjs|mjs|ts|cts|mts|jsx|tsx|css|scss|less|json|json5|html|md|yaml|yml)|(.*/)?(\.prettierrc[^/]*|prettier\.config\.[^/]*|\.prettierignore))$'
 
       - id: vue-typecheck
         name: typecheck (vue)
