@@ -134,3 +134,6 @@ refuses to self-update, by design rather than as a defect: `git describe` return
 tag (`cli/v0.2.0-3-gabc1234`), which is not a semantic version. The CLI is a module in a
 subdirectory, so it needs its full module path and a `cli/v*` tag before `go install` can
 resolve it. Released binaries come from release.yml, which cuts the `cli/v*` tag itself on a push to main.
+The same workflow cuts the server's own `v*` tag, and publishes `deploy/` as the signed
+`meso/manifests:<semver>`. So a `v*` release carries no binaries, and every reader of CLI releases
+filters on the `cli/` prefix.

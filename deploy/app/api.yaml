@@ -1,0 +1,186 @@
+# The meso API: a Deployment behind a Service. It keeps every row in Postgres
+# and no state on its pod. On start it applies its goose migrations as the
+# database's owner, then serves as role meso_app.
+#
+# The cluster supplies what this directory does not create:
+#
+# - A ConfigMap named meso-settings, holding PUBLIC_URL, OIDC_ISSUER and
+#   OTEL_EXPORTER_OTLP_ENDPOINT. PUBLIC_URL is the address the edge serves the
+#   API at. Its RFC 9728 metadata names it, a CLI's login refuses that document
+#   unless it matches exactly, and the browser login's callback is under it.
+#   Production refuses to start without it.
+# - A Secret named meso-secrets, holding MESO_WEB_CLIENT_SECRET, the secret of
+#   the confidential client the API logs browsers in as. Production refuses to
+#   start without it.
+# - A Secret named postgres-app, holding the Postgres login as POSTGRES_HOST,
+#   POSTGRES_PORT, POSTGRES_USERNAME, POSTGRES_PASSWORD and POSTGRES_DB, for
+#   role meso_app. It reads and writes every table and changes no schema.
+# - A Secret named postgres, with the same keys for role meso, which owns the
+#   schema. The API reads only its username and password, for the migrations.
+# - Each NetworkPolicy the pod reaches Postgres, the identity provider and the
+#   telemetry collector through, and the one letting the web pod reach it.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: api
+  labels:
+    app.kubernetes.io/instance: meso-api
+    app.kubernetes.io/component: api
+automountServiceAccountToken: false
+---
+# Named api because the web image's Caddyfile proxies the API's paths to
+# api:8088, as docker-compose.yml names the service.
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  labels:
+    app.kubernetes.io/instance: meso-api
+    app.kubernetes.io/component: api
+spec:
+  selector:
+    app.kubernetes.io/name: meso
+    app.kubernetes.io/instance: meso-api
+  ports:
+    - name: http
+      port: 8088
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  labels:
+    app.kubernetes.io/instance: meso-api
+    app.kubernetes.io/component: api
+  annotations:
+    kubernetes.io/description: The meso HTTP API, serving /api to the web app and the CLI over Postgres
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: meso
+      app.kubernetes.io/instance: meso-api
+  # The new pod is ready before the old one stops, so a release drops no requests.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: meso-api
+        app.kubernetes.io/component: api
+    spec:
+      serviceAccountName: api
+      automountServiceAccountToken: false
+      # Service links would put POSTGRES_PORT=tcp://<ip>:5432 in the environment
+      # wherever a Service named postgres shares the namespace, and the API reads
+      # POSTGRES_PORT as a number.
+      enableServiceLinks: false
+      # The pod names its uid, because an admission policy reads the pod spec and
+      # never the image's USER. 10011 is the image's USER too.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10011
+        runAsGroup: 10011
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: api
+          # The release names the image it pushed by digest, in its own copy of this directory.
+          image: meso-api
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8088
+          # Listed last, the Secret wins over any key of the same name in the ConfigMap.
+          envFrom:
+            - configMapRef:
+                name: meso-settings
+            - secretRef:
+                name: meso-secrets
+          # An env entry wins over envFrom, so the logins always come from the
+          # two Postgres Secrets, and no settings key turns authentication off.
+          env:
+            - name: MESO_ENV
+              value: production
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            # The telemetry forwarder makes k8s.node.name a span's host.name.
+            # NODE_NAME has to come first in this list for $(NODE_NAME) to expand.
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: deployment.environment.name=production,k8s.node.name=$(NODE_NAME)
+            - name: POSTGRES_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-app
+                  key: POSTGRES_HOST
+            - name: POSTGRES_PORT
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-app
+                  key: POSTGRES_PORT
+            - name: POSTGRES_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-app
+                  key: POSTGRES_USERNAME
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-app
+                  key: POSTGRES_PASSWORD
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-app
+                  key: POSTGRES_DB
+            - name: POSTGRES_OWNER_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: postgres
+                  key: POSTGRES_USERNAME
+            - name: POSTGRES_OWNER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres
+                  key: POSTGRES_PASSWORD
+          # Endpoints drop a terminating pod a moment after TERM reaches it, so
+          # the sleep keeps it accepting until no proxy routes to it.
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
+          # /health answers 503 while Postgres does not answer a ping, which
+          # takes the pod out of the Service until it does.
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+          # The listening port, so a Postgres outage never restarts the pod.
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 20
+            failureThreshold: 3
+          # top-processes on meso-lxc read meso-api at 23.2 MiB resident, at
+          # rest, on 2026-12-28. The limit equals the request, so the pod never
+          # uses more memory than the scheduler set aside for it.
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 128Mi
+          # The server reads its migrations from the image and writes no file.
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]

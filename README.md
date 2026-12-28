@@ -18,10 +18,13 @@ Their layering and contributor conventions are in [CLAUDE.md](CLAUDE.md).
 
 ## Install
 
-The CLI ships as a release archive for linux and darwin, on amd64 and arm64.
+The CLI ships as a release archive for linux and darwin, on amd64 and arm64. Its releases are
+tagged `cli/v*`. The server's own `v*` releases carry no binaries, so the download names the newest
+`cli/` release rather than the latest one.
 
 ```bash
-gh release download --repo datapointchris/meso --pattern 'meso_*_linux_amd64.tar.gz'
+tag=$(gh release list --repo datapointchris/meso --json tagName --jq '[.[] | select(.tagName | startswith("cli/"))][0].tagName')
+gh release download "$tag" --repo datapointchris/meso --pattern 'meso_*_linux_amd64.tar.gz'
 tar -xzf meso_*_linux_amd64.tar.gz meso   # the archive holds the one binary
 install -m 755 meso ~/.local/bin/meso
 meso update                               # every later release, verified against its checksums
@@ -641,6 +644,31 @@ oras pull ghcr.io/datapointchris/meso/deploy:sha-<12>   # writes docker-compose.
 
 A published version is never replaced. A re-run that renders other bytes for one fails rather
 than pushing them.
+
+The server also has a version of its own, a `v<semver>` tag on the repository's root that started
+at `v1.0.0`. go-semantic-release cuts it from the conventional commits since the last one, and
+cuts nothing where they call for no version. A push that cuts one tags both images with it, on the
+digests their `:sha-<12>` names. It then publishes `deploy/` as the OCI artifact
+`ghcr.io/datapointchris/meso/manifests:<semver>`, with each image pinned by that digest and every
+object labeled `app.kubernetes.io/version`. That is what a Flux OCIRepository follows by semver
+range, so an older build never replaces a newer one.
+
+`release/pin-manifests` writes the pinned copy. The committed `deploy/` names each image by a zero
+digest, which the script refuses to publish. The run pushes the artifact as
+`manifests:unsigned-<semver>` first, signs both images and the artifact keylessly, and verifies
+each signature. It tags `<semver>` only then, so a range never sees an unsigned version. The
+signing certificate names `release.yml` on `refs/heads/main`, and a consumer checks that identity:
+
+```bash
+cosign verify ghcr.io/datapointchris/meso/manifests:<semver> \
+  --certificate-identity https://github.com/datapointchris/meso/.github/workflows/release.yml@refs/heads/main \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+`deploy/app/` holds the API and the web app as their images run today. The API applies its
+migrations at start as the owner, from Secret `postgres`, and serves as `meso_app`, from Secret
+`postgres-app`. The cluster supplies the namespace, the route, ConfigMap `meso-settings` and Secret
+`meso-secrets`. Nothing applies these manifests yet, so the host's deploy below is how meso runs.
 
 When the workflow finishes, GitHub fires a repository `workflow_run` webhook. Its receiver lives
 outside this repo. It resolves `meso/deploy:sha-<12>` for the run's head commit, pulls that
