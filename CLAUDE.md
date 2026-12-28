@@ -35,8 +35,9 @@ and commits what it writes. Each list handler reads its query through `readQuery
 the struct its row names, so the document's parameters are the ones the handler reads.
 Every handler test's exchange is checked against the document by `checkAgainstDocument`,
 which fails an answer whose status or body differs from what its row declares. `task api-spec-check` fails on a stale copy, and so does CI's `OpenAPI
-document` job. That job also runs `oasdiff breaking` against the base, which fails a
-removed answer field, a removed request field or a removed operation id. An answer
+document` job. forge's `openapi-breaking` hook runs `oasdiff breaking` against the base,
+at each commit and in CI's hooks job. It fails a removed answer field, a removed request
+field or a removed operation id. An answer
 field is required and its object stays open, so a client reads one added later. A
 request field is optional and its object is closed, as `decodeJSON` refuses an unknown
 one.
