@@ -557,7 +557,8 @@ func echoWorkout(out io.Writer, w api.Workout, asJSON bool, verb string) error {
 func printWorkoutsTable(out io.Writer, workouts []api.Workout) {
 	out = terminalWriter{out}
 	if len(workouts) == 0 {
-		_, _ = fmt.Fprintln(out, "No workouts match.")
+		_, _ = fmt.Fprintln(out, "No workouts match. `meso workouts list` lists every one, and\n"+
+			"`meso workouts create <name>` adds one.")
 		return
 	}
 	tw := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)

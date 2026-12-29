@@ -284,7 +284,8 @@ func echoFeedback(out io.Writer, f api.Feedback, asJSON bool, verb string) error
 func printFeedbackTable(out io.Writer, items []api.Feedback) {
 	out = terminalWriter{out}
 	if len(items) == 0 {
-		_, _ = fmt.Fprintln(out, "No feedback matches.")
+		_, _ = fmt.Fprintln(out, "No feedback matches. `meso admin feedback list --status all` lists closed\n"+
+			"feedback too, and `meso admin feedback add \"<body>\"` captures one.")
 		return
 	}
 	tw := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)

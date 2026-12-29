@@ -623,7 +623,8 @@ func echoMovement(out io.Writer, m api.Movement, asJSON bool, verb string) error
 func printMovementsTable(out io.Writer, movements []api.Movement) {
 	out = terminalWriter{out}
 	if len(movements) == 0 {
-		_, _ = fmt.Fprintln(out, "No movements match.")
+		_, _ = fmt.Fprintln(out, "No movements match. `meso movements list` lists every one, and\n"+
+			"`meso movements create <name> --kind <kind>` adds one.")
 		return
 	}
 	tw := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)

@@ -531,7 +531,8 @@ func echoCycle(out io.Writer, c api.Cycle, asJSON bool, verb string) error {
 func printCyclesTable(out io.Writer, cycles []api.Cycle) {
 	out = terminalWriter{out}
 	if len(cycles) == 0 {
-		_, _ = fmt.Fprintln(out, "No cycles match.")
+		_, _ = fmt.Fprintln(out, "No cycles match. `meso cycles list` lists every one, and\n"+
+			"`meso cycles create <name>` adds one.")
 		return
 	}
 	tw := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)

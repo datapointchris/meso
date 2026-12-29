@@ -237,7 +237,8 @@ func echoLogEntry(out io.Writer, e api.LogEntry, asJSON bool, verb string) error
 func printLogTable(out io.Writer, entries []api.LogEntry) {
 	out = terminalWriter{out}
 	if len(entries) == 0 {
-		_, _ = fmt.Fprintln(out, "No log entries match.")
+		_, _ = fmt.Fprintln(out, "No journal entries match. `meso log list` lists every one, and\n"+
+			"`meso log add \"<body>\"` writes one.")
 		return
 	}
 	tw := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)

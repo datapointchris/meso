@@ -153,7 +153,8 @@ func newMeasurementsTrendCommand() *cobra.Command {
 func printMeasurementsTable(out io.Writer, measurements []api.Measurement) {
 	out = terminalWriter{out}
 	if len(measurements) == 0 {
-		_, _ = fmt.Fprintln(out, "No measurements match.")
+		_, _ = fmt.Fprintln(out, "No measurements match. `meso measurements list` lists every one, and\n"+
+			"`meso measurements record <metric> --value <n>` records one.")
 		return
 	}
 	tw := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)

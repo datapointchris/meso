@@ -762,7 +762,8 @@ func totalSets(s api.Session) int {
 func printSessionsTable(out io.Writer, sessions []api.Session) {
 	out = terminalWriter{out}
 	if len(sessions) == 0 {
-		_, _ = fmt.Fprintln(out, "No sessions match.")
+		_, _ = fmt.Fprintln(out, "No sessions match. `meso sessions list` lists every one, and\n"+
+			"`meso sessions log` starts one.")
 		return
 	}
 	tw := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
