@@ -25,8 +25,8 @@ func newAdminFeedbackCommand() *cobra.Command {
 			"Capturing feedback needs only a login. Reading, editing and deleting it need\n" +
 			"membership in the admin group.",
 		Example: "  meso admin feedback list                      feedback still to work through\n" +
-			"  meso admin feedback show 019f...              one item in full\n" +
-			"  meso admin feedback complete 019f...          mark it handled\n" +
+			"  meso admin feedback show 019f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38              one item in full\n" +
+			"  meso admin feedback complete 019f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38          mark it handled\n" +
 			"  meso admin feedback list --status all --json  everything, for another tool to read",
 	})
 	withNotFoundHints(cmd, hintFeedback)
@@ -110,7 +110,7 @@ func newFeedbackShowCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "show <id>",
 		Short:   "Show one piece of feedback in full",
-		Example: "  meso admin feedback show 019f... --json",
+		Example: "  meso admin feedback show 019f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38 --json",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := newAPIClient(cmd.Context())
@@ -174,7 +174,7 @@ func newFeedbackEditCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "edit <id> [flags]",
 		Short:   "Edit feedback (only the flags you pass change)",
-		Example: "  meso admin feedback edit 019f... --body \"clearer restatement\"\n  meso admin feedback edit 019f... --status done",
+		Example: "  meso admin feedback edit 019f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38 --body \"clearer restatement\"\n  meso admin feedback edit 019f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38 --status done",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			f := cmd.Flags()
@@ -218,7 +218,7 @@ func newFeedbackCompleteCommand() *cobra.Command {
 		Long: "Close a piece of feedback for good by setting its status to done. Sugar over\n" +
 			"`edit --status done`, since closing is the verb you reach for constantly and\n" +
 			"editing is the one you rarely do.",
-		Example: "  meso admin feedback complete 019f...",
+		Example: "  meso admin feedback complete 019f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := newAPIClient(cmd.Context())
@@ -241,7 +241,7 @@ func newFeedbackDeleteCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "delete <id>",
 		Short:   "Delete a piece of feedback",
-		Example: "  meso admin feedback delete 019f... --yes",
+		Example: "  meso admin feedback delete 019f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38 --yes",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := newAPIClient(cmd.Context())

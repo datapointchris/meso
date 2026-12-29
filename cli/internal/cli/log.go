@@ -22,7 +22,7 @@ func newLogCommand() *cobra.Command {
 			"list and filter them, and edit or delete.",
 		Example: "  meso log add \"Deadlifts moved well.\" --tag strength  write today's entry\n" +
 			"  meso log list --since 2026-07-01                     the entries since a date\n" +
-			"  meso log edit 018f... --mood tired                   revise one entry",
+			"  meso log edit 018f6b20-4d7e-7a91-b3c5-9e0f2d8a6c14 --mood tired                   revise one entry",
 	})
 	withNotFoundHints(cmd, hintLog)
 	cmd.AddCommand(
@@ -118,7 +118,7 @@ func newLogShowCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "show <id>",
 		Short:   "Show a journal entry in full",
-		Example: "  meso log show 018f...  --json",
+		Example: "  meso log show 018f6b20-4d7e-7a91-b3c5-9e0f2d8a6c14  --json",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := newAPIClient(cmd.Context())
@@ -149,7 +149,7 @@ func newLogEditCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "edit <id> [flags]",
 		Short:   "Edit a journal entry (only the flags you pass change)",
-		Example: "  meso log edit 018f... --body \"revised note\" --mood tired\n  meso log edit 018f... --tag strength --tag pr",
+		Example: "  meso log edit 018f6b20-4d7e-7a91-b3c5-9e0f2d8a6c14 --body \"revised note\" --mood tired\n  meso log edit 018f6b20-4d7e-7a91-b3c5-9e0f2d8a6c14 --tag strength --tag pr",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			f := cmd.Flags()
@@ -194,7 +194,7 @@ func newLogDeleteCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "delete <id>",
 		Short:   "Delete a journal entry",
-		Example: "  meso log delete 018f... --yes",
+		Example: "  meso log delete 018f6b20-4d7e-7a91-b3c5-9e0f2d8a6c14 --yes",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := newAPIClient(cmd.Context())

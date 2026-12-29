@@ -61,7 +61,7 @@ func NewRootCommand() *cobra.Command {
 			"Authenticate once with `meso auth login`.",
 		Example: "  meso workouts list                    the workouts a session can start from\n" +
 			"  meso sessions log --from-workout 1    start a session from workout 1\n" +
-			"  meso sessions set add 018f... 42      log a set like the last one\n" +
+			"  meso sessions set add 018f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38 42      log a set like the last one\n" +
 			"  meso review --since 12w               the last twelve weeks in one read",
 		Version:       version,
 		SilenceUsage:  true, // usage is shown deliberately, not on every runtime error
