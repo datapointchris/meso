@@ -21,9 +21,9 @@ func newWorkoutsCommand() *cobra.Command {
 		Long: "A workout is an ordered, themed list of prescribed movements. List and\n" +
 			"filter, inspect the composition, create/edit/delete workouts, and manage\n" +
 			"their movement list (add, edit/swap, reorder, remove).",
-		Example: "  meso workouts list                            the workouts a session can start from\n" +
-			"  meso workouts show \"push day\"                 one workout's movements in order\n" +
-			"  meso workouts create \"Push Day\" --theme push  start a new workout",
+		Example: "  meso workouts list                            # the workouts a session can start from\n" +
+			"  meso workouts show \"push day\"                 # one workout's movements in order\n" +
+			"  meso workouts create \"Push Day\" --theme push  # start a new workout",
 	})
 	withNotFoundHints(cmd, hintWorkouts)
 	cmd.AddCommand(
@@ -62,10 +62,11 @@ func workoutFilterFlags(cmd *cobra.Command) func() api.WorkoutFilter {
 func newWorkoutsListCommand() *cobra.Command {
 	var asJSON bool
 	cmd := &cobra.Command{
-		Use:     "list [flags]",
-		Short:   "List workouts, optionally filtered",
-		Example: "  meso workouts list\n  meso workouts list --theme push --favorite --json",
-		Args:    cobra.NoArgs,
+		Use:   "list [flags]",
+		Short: "List workouts, optionally filtered",
+		Example: "  meso workouts list                                 # every workout\n" +
+			"  meso workouts list --theme push --favorite --json  # the favorite push days, for a script",
+		Args: cobra.NoArgs,
 	}
 	readFilter := workoutFilterFlags(cmd)
 	cmd.Flags().BoolVar(&asJSON, "json", false, "Output workouts as JSON to stdout")
@@ -115,8 +116,10 @@ func newWorkoutsShowCommand() *cobra.Command {
 			"--detailed trades the movement table for a block per entry, carrying the\n" +
 			"movement's kind, equipment, muscles and form cues. The how-to and common\n" +
 			"faults stay in `meso movements show`, whose id every block prints.",
-		Example: "  meso workouts show 1\n  meso workouts show \"push day\"\n  meso workouts show 1 --detailed",
-		Args:    cobra.ExactArgs(1),
+		Example: "  meso workouts show 1             # one workout by its id\n" +
+			"  meso workouts show \"push day\"    # the same, by its name\n" +
+			"  meso workouts show 1 --detailed  # every entry with its cues, to train from",
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if detailed && asJSON {
 				printWorkoutViews(cmd, args[0])
@@ -183,7 +186,7 @@ func newWorkoutsCreateCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "create <name> [flags]",
 		Short:   "Create a workout (add movements with `workouts movements add`)",
-		Example: "  meso workouts create \"Push Day\" --theme push --tag upper",
+		Example: "  meso workouts create \"Push Day\" --theme push --tag upper  # an empty workout to add movements to",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			in := api.WorkoutCreate{
@@ -223,8 +226,9 @@ func newWorkoutsUpdateCommand() *cobra.Command {
 		Use:        "edit <id> [flags]",
 		SuggestFor: []string{"update"},
 		Short:      "Change a workout's fields (only the flags you pass change)",
-		Example:    "  meso workouts edit 3 --favorite\n  meso workouts edit 3 --theme \"lower + rehab\"",
-		Args:       cobra.ExactArgs(1),
+		Example: "  meso workouts edit 3 --favorite                # star it\n" +
+			"  meso workouts edit 3 --theme \"lower + rehab\"  # change what it is for",
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id, err := api.ParseWorkoutID(args[0])
 			if err != nil {
@@ -277,7 +281,7 @@ func newWorkoutsDeleteCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "delete <id>",
 		Short:   "Delete a workout",
-		Example: "  meso workouts delete 12 --yes",
+		Example: "  meso workouts delete 12 --yes  # delete it with no prompt",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id, err := api.ParseWorkoutID(args[0])
@@ -321,9 +325,9 @@ func newWorkoutMovementsCommand() *cobra.Command {
 		Short: "Manage a workout's ordered movement list",
 		Long: "Add a movement to a workout, edit or swap an entry's prescription,\n" +
 			"reorder the list, or remove an entry. Entry ids come from `workouts show`.",
-		Example: "  meso workouts movements add 1 7 --sets 5 --reps 5  add movement 7 to workout 1\n" +
-			"  meso workouts movements reorder 1 4 2 3            put workout 1's entries in this order\n" +
-			"  meso workouts movements remove 1 4                 drop entry 4 from workout 1",
+		Example: "  meso workouts movements add 1 7 --sets 5 --reps 5  # add movement 7 to workout 1\n" +
+			"  meso workouts movements reorder 1 4 2 3            # put workout 1's entries in this order\n" +
+			"  meso workouts movements remove 1 4                 # drop entry 4 from workout 1",
 	})
 	// An entry id belongs to one workout and appears nowhere else, so this
 	// replaces the workouts set rather than adding to it. add also takes a
@@ -368,7 +372,7 @@ func newWorkoutMovementsAddCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "add <workout-id> <movement-id> [flags]",
 		Short:   "Append a movement to a workout with its prescription",
-		Example: "  meso workouts movements add 1 7 --sets 5 --reps 5 --load \"80% 1RM\"",
+		Example: "  meso workouts movements add 1 7 --sets 5 --reps 5 --load \"80% 1RM\"  # add movement 7 with its prescription",
 		Args:    cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			workoutID, err := api.ParseWorkoutID(args[0])
@@ -420,8 +424,9 @@ func newWorkoutMovementsUpdateCommand() *cobra.Command {
 		Use:        "edit <workout-id> <entry-id> [flags]",
 		SuggestFor: []string{"update"},
 		Short:      "Edit or swap one entry (only the flags you pass change)",
-		Example:    "  meso workouts movements edit 1 4 --load \"85% 1RM\"\n  meso workouts movements edit 1 4 --movement 9   # swap, target carries over",
-		Args:       cobra.ExactArgs(2),
+		Example: "  meso workouts movements edit 1 4 --load \"85% 1RM\"  # raise entry 4's load\n" +
+			"  meso workouts movements edit 1 4 --movement 9      # swap, target carries over",
+		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			workoutID, err := api.ParseWorkoutID(args[0])
 			if err != nil {
@@ -484,7 +489,7 @@ func newWorkoutMovementsReorderCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "reorder <workout-id> <entry-id>...",
 		Short:   "Set the movement order (list every entry id in the desired order)",
-		Example: "  meso workouts movements reorder 1 4 2 3",
+		Example: "  meso workouts movements reorder 1 4 2 3  # entries 4, 2 and 3 of workout 1, in that order",
 		Args:    cobra.MinimumNArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			workoutID, err := api.ParseWorkoutID(args[0])
@@ -520,7 +525,7 @@ func newWorkoutMovementsRemoveCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "remove <workout-id> <entry-id>",
 		Short:   "Remove one entry from a workout",
-		Example: "  meso workouts movements remove 1 4",
+		Example: "  meso workouts movements remove 1 4  # drop entry 4 from workout 1",
 		Args:    cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			workoutID, err := api.ParseWorkoutID(args[0])

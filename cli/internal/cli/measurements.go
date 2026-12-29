@@ -21,9 +21,9 @@ func newMeasurementsCommand() *cobra.Command {
 		Long: "A measurement is a dated reading of a metric (define metrics first with\n" +
 			"`meso metrics define`). Record readings, list them, and view a metric's trend\n" +
 			"over time with its improvement summary.",
-		Example: "  meso measurements record deadlift-working-weight --value 225  log today's reading\n" +
-			"  meso measurements trend deadlift-working-weight               how it has moved, with its summary\n" +
-			"  meso measurements list --since 2026-07-01                     every reading since a date",
+		Example: "  meso measurements record deadlift-working-weight --value 225  # log today's reading\n" +
+			"  meso measurements trend deadlift-working-weight               # how it has moved, with its summary\n" +
+			"  meso measurements list --since 2026-07-01                     # every reading since a date",
 	})
 	withNotFoundHints(cmd, hintMeasurements)
 	cmd.AddCommand(
@@ -45,8 +45,9 @@ func newMeasurementsRecordCommand() *cobra.Command {
 		Short: "Record a reading of a metric",
 		Long: "Record a dated reading. The date defaults to today; the metric must already be\n" +
 			"defined (`meso metrics define`).",
-		Example: "  meso measurements record deadlift-working-weight --value 225\n" +
-			"  meso measurements record 5k-time --value 1650 --date 2026-07-27 --notes 'negative split'",
+		Example: "  meso measurements record deadlift-working-weight --value 225  # today's reading\n" +
+			"  meso measurements record 5k-time --value 1650 --date 2026-07-27 --notes 'negative split'\n" +
+			"      # a reading from an earlier day, with a note",
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if !cmd.Flags().Changed("value") {
@@ -83,10 +84,11 @@ func newMeasurementsListCommand() *cobra.Command {
 		asJSON bool
 	)
 	cmd := &cobra.Command{
-		Use:     "list [flags]",
-		Short:   "List measurements, newest first, optionally filtered",
-		Example: "  meso measurements list --metric deadlift-working-weight\n  meso measurements list --since 2026-07-01 --json",
-		Args:    cobra.NoArgs,
+		Use:   "list [flags]",
+		Short: "List measurements, newest first, optionally filtered",
+		Example: "  meso measurements list --metric deadlift-working-weight  # every reading of one metric\n" +
+			"  meso measurements list --since 2026-07-01 --json         # every reading since a date, for a script",
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			w, err := window.resolve(cmd, time.Now())
 			if err != nil {
@@ -121,10 +123,11 @@ func newMeasurementsTrendCommand() *cobra.Command {
 		asJSON bool
 	)
 	cmd := &cobra.Command{
-		Use:     "trend <metric> [flags]",
-		Short:   "Show a metric's trend over time with its improvement summary",
-		Example: "  meso measurements trend deadlift-working-weight\n  meso measurements trend 5k-time --since 12w --json",
-		Args:    cobra.ExactArgs(1),
+		Use:   "trend <metric> [flags]",
+		Short: "Show a metric's trend over time with its improvement summary",
+		Example: "  meso measurements trend deadlift-working-weight     # how a metric has moved\n" +
+			"  meso measurements trend 5k-time --since 12w --json  # the last twelve weeks, for a script",
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			w, err := window.resolve(cmd, time.Now())
 			if err != nil {

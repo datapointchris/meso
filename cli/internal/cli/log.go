@@ -20,9 +20,9 @@ func newLogCommand() *cobra.Command {
 		Long: "The fitness log is the dated journal Claude reviews when drafting the next\n" +
 			"cycle: how training felt, what stalled, what to carry forward. Add entries,\n" +
 			"list and filter them, and edit or delete.",
-		Example: "  meso log add \"Deadlifts moved well.\" --tag strength  write today's entry\n" +
-			"  meso log list --since 2026-07-01                     the entries since a date\n" +
-			"  meso log edit 018f6b20-4d7e-7a91-b3c5-9e0f2d8a6c14 --mood tired                   revise one entry",
+		Example: "  meso log add \"Deadlifts moved well.\" --tag strength                 # write today's entry\n" +
+			"  meso log list --since 2026-07-01                                    # the entries since a date\n" +
+			"  meso log edit 018f6b20-4d7e-7a91-b3c5-9e0f2d8a6c14 --mood tired  # revise one entry",
 	})
 	withNotFoundHints(cmd, hintLog)
 	cmd.AddCommand(
@@ -48,7 +48,8 @@ func newLogAddCommand() *cobra.Command {
 			"repeatable. Mood is a free-form note on your mood that day (e.g. focused,\n" +
 			"flat), apart from how any one session felt.",
 		Example: "  meso log add \"Deadlifts moved well, knee-to-wall symmetric.\" --tag strength --mood focused\n" +
-			"  meso log add \"Rest day, legs sore.\" --date 2026-07-24 --tag rest",
+			"      # today's entry, tagged, with your mood\n" +
+			"  meso log add \"Rest day, legs sore.\" --date 2026-07-24 --tag rest  # an entry for an earlier day",
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			in := api.LogEntryCreate{Body: args[0], EntryDate: date, Tags: tags}
@@ -81,10 +82,11 @@ func newLogListCommand() *cobra.Command {
 		asJSON bool
 	)
 	cmd := &cobra.Command{
-		Use:     "list [flags]",
-		Short:   "List journal entries, newest first, optionally filtered",
-		Example: "  meso log list\n  meso log list --since 2026-07-01 --tag strength --json",
-		Args:    cobra.NoArgs,
+		Use:   "list [flags]",
+		Short: "List journal entries, newest first, optionally filtered",
+		Example: "  meso log list                                           # every entry, newest first\n" +
+			"  meso log list --since 2026-07-01 --tag strength --json  # strength entries since a date, for a script",
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			w, err := window.resolve(cmd, time.Now())
 			if err != nil {
@@ -116,10 +118,11 @@ func newLogListCommand() *cobra.Command {
 func newLogShowCommand() *cobra.Command {
 	var asJSON bool
 	cmd := &cobra.Command{
-		Use:     "show <id>",
-		Short:   "Show a journal entry in full",
-		Example: "  meso log show 018f6b20-4d7e-7a91-b3c5-9e0f2d8a6c14  --json",
-		Args:    cobra.ExactArgs(1),
+		Use:   "show <id>",
+		Short: "Show a journal entry in full",
+		Example: "  meso log show 018f6b20-4d7e-7a91-b3c5-9e0f2d8a6c14         # one entry in full\n" +
+			"  meso log show 018f6b20-4d7e-7a91-b3c5-9e0f2d8a6c14 --json  # the same, for a script",
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := newAPIClient(cmd.Context())
 			if err != nil {
@@ -147,10 +150,11 @@ func newLogEditCommand() *cobra.Command {
 		asJSON           bool
 	)
 	cmd := &cobra.Command{
-		Use:     "edit <id> [flags]",
-		Short:   "Edit a journal entry (only the flags you pass change)",
-		Example: "  meso log edit 018f6b20-4d7e-7a91-b3c5-9e0f2d8a6c14 --body \"revised note\" --mood tired\n  meso log edit 018f6b20-4d7e-7a91-b3c5-9e0f2d8a6c14 --tag strength --tag pr",
-		Args:    cobra.ExactArgs(1),
+		Use:   "edit <id> [flags]",
+		Short: "Edit a journal entry (only the flags you pass change)",
+		Example: "  meso log edit 018f6b20-4d7e-7a91-b3c5-9e0f2d8a6c14 --body \"revised note\" --mood tired  # rewrite the entry\n" +
+			"  meso log edit 018f6b20-4d7e-7a91-b3c5-9e0f2d8a6c14 --tag strength --tag pr            # replace its tags",
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			f := cmd.Flags()
 			patch := map[string]any{}
@@ -194,7 +198,7 @@ func newLogDeleteCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "delete <id>",
 		Short:   "Delete a journal entry",
-		Example: "  meso log delete 018f6b20-4d7e-7a91-b3c5-9e0f2d8a6c14 --yes",
+		Example: "  meso log delete 018f6b20-4d7e-7a91-b3c5-9e0f2d8a6c14 --yes  # delete it with no prompt",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := newAPIClient(cmd.Context())

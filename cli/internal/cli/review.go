@@ -24,8 +24,10 @@ func newReviewCommand() *cobra.Command {
 			"intended surface for Claude to read (via Bash) and draft the next cycle from real\n" +
 			"history, then persist it with ordinary `meso cycles` writes. There is no\n" +
 			"server-side AI; the reasoning happens in the conversation.",
-		Example: "  meso review\n  meso review --since 12w --json\n  meso review --since 2026-07-01 --until 2026-07-31",
-		Args:    cobra.NoArgs,
+		Example: "  meso review                                        # the last 30 days in one read\n" +
+			"  meso review --since 12w --json                     # twelve weeks, to draft the next cycle from\n" +
+			"  meso review --since 2026-07-01 --until 2026-07-31  # one month, looking back",
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			w, err := window.resolve(cmd, time.Now())
 			if err != nil {

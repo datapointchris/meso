@@ -18,10 +18,10 @@ func newMetricsCommand() *cobra.Command {
 		Long: "A metric is a thing worth tracking over time — a lift's working weight, a 5k\n" +
 			"time, a knee-to-wall ROM. Each carries a unit, a direction (which way is\n" +
 			"improvement), and a category. Measurements are recorded against these.",
-		Example: "  meso metrics list                    the stats a reading can be recorded against\n" +
-			"  meso metrics show 5k-time            one metric's unit, direction and category\n" +
+		Example: "  meso metrics list          # the stats a reading can be recorded against\n" +
+			"  meso metrics show 5k-time  # one metric's unit, direction and category\n" +
 			"  meso metrics define 5k-time --unit seconds --direction lower_better --category cardio\n" +
-			"                                       start tracking a new stat",
+			"      # start tracking a new stat",
 	})
 	withNotFoundHints(cmd, hintMetrics)
 	cmd.AddCommand(
@@ -42,7 +42,7 @@ func newMetricsShowCommand() *cobra.Command {
 		Long: "The list is a table and a measurement protocol is a paragraph, so this is where\n" +
 			"the how-to-measure lives. Read it before recording a reading — the series is\n" +
 			"only comparable if every reading was taken the same way.",
-		Example: "  meso metrics show heel-raise-capacity-right",
+		Example: "  meso metrics show heel-raise-capacity-right  # how to take the reading, before taking it",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := newAPIClient(cmd.Context())
@@ -75,9 +75,9 @@ func newMetricsEditCommand() *cobra.Command {
 		Long: "Update a metric definition in place. Only the flags you pass change. The name\n" +
 			"is the key measurements and cycles reference, so it can't be edited — rename by\n" +
 			"deleting and redefining.",
-		Example: "  meso metrics edit back-squat-working-weight --label \"Back Squat (working)\"\n" +
-			"  meso metrics edit row-machine-500m --unit seconds --direction lower_better\n" +
-			"  meso metrics edit toe-reach --how-to-measure \"Seated, legs straight...\"",
+		Example: "  meso metrics edit back-squat-working-weight --label \"Back Squat (working)\"  # rename what the app shows\n" +
+			"  meso metrics edit row-machine-500m --unit seconds --direction lower_better  # fix its unit and direction\n" +
+			"  meso metrics edit toe-reach --how-to-measure \"Seated, legs straight...\"     # write down its protocol",
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			in := api.MetricDefinitionUpdate{}
@@ -134,7 +134,7 @@ func newMetricsDeleteCommand() *cobra.Command {
 		Long: "Remove a metric from the tracked-stat vocabulary. A metric with recorded\n" +
 			"measurements can't be deleted (delete those readings first); a cycle that\n" +
 			"targets it simply loses its target.",
-		Example: "  meso metrics delete continuous-easy-run",
+		Example: "  meso metrics delete continuous-easy-run  # stop tracking a stat that has no readings",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			name := args[0]
@@ -166,10 +166,11 @@ func newMetricsDeleteCommand() *cobra.Command {
 func newMetricsListCommand() *cobra.Command {
 	var asJSON bool
 	cmd := &cobra.Command{
-		Use:     "list",
-		Short:   "List metric definitions, grouped by category",
-		Example: "  meso metrics list\n  meso metrics list --json",
-		Args:    cobra.NoArgs,
+		Use:   "list",
+		Short: "List metric definitions, grouped by category",
+		Example: "  meso metrics list         # every metric, grouped by category\n" +
+			"  meso metrics list --json  # the same, for a script",
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			client, err := newAPIClient(cmd.Context())
 			if err != nil {
@@ -206,8 +207,11 @@ func newMetricsDefineCommand() *cobra.Command {
 			"series is only reproducible from memory, and a reading taken a different way\n" +
 			"ruins the trend without ever looking wrong.",
 		Example: "  meso metrics define deadlift-working-weight --unit lb --direction higher_better --category strength\n" +
+			"      # a lift, where heavier is better\n" +
 			"  meso metrics define 5k-time --unit seconds --direction lower_better --category cardio\n" +
-			"  meso metrics define row-machine-500m --label \"Row 500m\" --unit seconds --direction lower_better --category cardio",
+			"      # a time, where faster is better\n" +
+			"  meso metrics define row-machine-500m --label \"Row 500m\" --unit seconds --direction lower_better --category cardio\n" +
+			"      # the same, with the label the app shows",
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			in := api.MetricDefinitionCreate{

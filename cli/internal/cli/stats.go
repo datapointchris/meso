@@ -18,8 +18,9 @@ func newStatsCommand() *cobra.Command {
 		Long: "A one-shot overview: every measured metric's latest value and net change, the\n" +
 			"movement library counts, and recent session frequency. `--json` gives the full\n" +
 			"structured payload (per-metric point series included) for scripting.",
-		Example: "  meso stats\n  meso stats --json",
-		Args:    cobra.NoArgs,
+		Example: "  meso stats         # where every metric stands, and how often you train\n" +
+			"  meso stats --json  # the full payload with each metric's points, for a script",
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			client, err := newAPIClient(cmd.Context())
 			if err != nil {

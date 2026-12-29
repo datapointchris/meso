@@ -17,8 +17,8 @@ func newConfigCommand() *cobra.Command {
 		Short: "Where this machine finds the API",
 		Long: "The API's address, its login server and this machine's client, from one\n" +
 			"config file. `meso auth login <url>` fills in whatever it lacks.",
-		Example: "  meso config show  each setting, and whether the file or a flag set it\n" +
-			"  meso config path  where the file goes, whether or not it exists",
+		Example: "  meso config show  # each setting, and whether the file or a flag set it\n" +
+			"  meso config path  # where the file goes, whether or not it exists",
 	})
 	cmd.AddCommand(withAPIFlag(newConfigShowCommand()), newConfigPathCommand())
 	return cmd
@@ -29,8 +29,8 @@ func newConfigShowCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "show",
 		Short: "Show each setting and where it came from",
-		Example: "  meso config show         each setting, and whether the file or a flag set it\n" +
-			"  meso config show --json  the same, for a script",
+		Example: "  meso config show         # each setting, and whether the file or a flag set it\n" +
+			"  meso config show --json  # the same, for a script",
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			deployment, err := config.Load(cmd.Context(), apiOverride)
@@ -59,7 +59,7 @@ func newConfigPathCommand() *cobra.Command {
 	return &cobra.Command{
 		Use:     "path",
 		Short:   "Print the config file's path",
-		Example: "  meso config path  where the file goes, whether or not it exists",
+		Example: "  meso config path  # where the file goes, whether or not it exists",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			path := config.Path()
