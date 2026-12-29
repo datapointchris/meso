@@ -61,7 +61,7 @@ const (
 	hintSessions     = "List every session: meso sessions list"
 	hintFeedback     = "List every feedback entry: meso admin feedback list"
 	hintMetrics      = "List every metric: meso metrics list"
-	hintLog          = "List every logged set: meso log list"
+	hintLog          = "List every journal entry: meso log list"
 
 	hintWorkoutEntries = "Show the workout and its movement entries: meso workouts show <workout-id>"
 	hintCycleEntries   = "Show the cycle and its workout entries: meso cycles show <cycle-id>"
