@@ -205,7 +205,7 @@ func newCyclesUpdateCommand() *cobra.Command {
 			}
 			patch := buildCyclePatch(cmd, &c)
 			if len(patch) == 0 {
-				return goclikit.UsageError(fmt.Errorf("nothing to change — pass at least one field flag"))
+				return errNothingToChange(cmd)
 			}
 
 			client, err := newAPIClient(cmd.Context())
@@ -409,7 +409,7 @@ func newCycleWorkoutsUpdateCommand() *cobra.Command {
 			}
 			patch := buildPeriodizationPatch(cmd, &p)
 			if len(patch) == 0 {
-				return goclikit.UsageError(fmt.Errorf("nothing to change — pass at least one field flag"))
+				return errNothingToChange(cmd)
 			}
 
 			client, err := newAPIClient(cmd.Context())

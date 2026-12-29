@@ -232,7 +232,7 @@ func newWorkoutsUpdateCommand() *cobra.Command {
 			}
 			patch := buildWorkoutPatch(cmd, &w)
 			if len(patch) == 0 {
-				return goclikit.UsageError(fmt.Errorf("nothing to change — pass at least one field flag"))
+				return errNothingToChange(cmd)
 			}
 
 			client, err := newAPIClient(cmd.Context())
@@ -433,7 +433,7 @@ func newWorkoutMovementsUpdateCommand() *cobra.Command {
 			}
 			patch := buildPrescriptionPatch(cmd, &p)
 			if len(patch) == 0 {
-				return goclikit.UsageError(fmt.Errorf("nothing to change — pass at least one field flag"))
+				return errNothingToChange(cmd)
 			}
 
 			client, err := newAPIClient(cmd.Context())

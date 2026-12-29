@@ -167,7 +167,7 @@ func newLogEditCommand() *cobra.Command {
 				patch["tags"] = tags
 			}
 			if len(patch) == 0 {
-				return goclikit.UsageError(fmt.Errorf("nothing to change — pass at least one field flag"))
+				return errNothingToChange(cmd)
 			}
 			client, err := newAPIClient(cmd.Context())
 			if err != nil {

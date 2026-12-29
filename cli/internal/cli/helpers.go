@@ -13,7 +13,9 @@ import (
 	"strings"
 	"text/tabwriter"
 
+	"github.com/datapointchris/goclikit"
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 	"golang.org/x/term"
 
 	"github.com/datapointchris/meso/cli/internal/api"
@@ -57,6 +59,20 @@ func (t terminalWriter) Write(p []byte) (int, error) {
 		return 0, err
 	}
 	return len(p), nil
+}
+
+// errNothingToChange is the refusal every edit verb gives when no field flag
+// was passed. The invocation alone decides it, so it is a usage error and exits
+// 2. It names the command's own field flags, which are its local flags other
+// than --json, so each verb's refusal lists what that verb can change.
+func errNothingToChange(cmd *cobra.Command) error {
+	var fields []string
+	cmd.LocalNonPersistentFlags().VisitAll(func(f *pflag.Flag) {
+		if f.Name != "json" && f.Name != "help" && !f.Hidden {
+			fields = append(fields, "--"+f.Name)
+		}
+	})
+	return goclikit.UsageError(fmt.Errorf("nothing to change: pass at least one of %s", strings.Join(fields, ", ")))
 }
 
 // orDash renders an empty string as an em dash so blank table columns read

@@ -98,7 +98,7 @@ func newMetricsEditCommand() *cobra.Command {
 				in.HowToMeasure = &howToMeasure
 			}
 			if in.Label == nil && in.Unit == nil && in.Direction == nil && in.Category == nil && in.HowToMeasure == nil {
-				return fmt.Errorf("nothing to change: pass at least one of --label, --unit, --direction, --category, --how-to-measure")
+				return errNothingToChange(cmd)
 			}
 			client, err := newAPIClient(cmd.Context())
 			if err != nil {

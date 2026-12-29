@@ -267,7 +267,7 @@ func newSessionsUpdateCommand() *cobra.Command {
 				patch["duration_minutes"] = w.duration
 			}
 			if len(patch) == 0 {
-				return goclikit.UsageError(fmt.Errorf("nothing to change — pass at least one field flag"))
+				return errNothingToChange(cmd)
 			}
 			client, err := newAPIClient(cmd.Context())
 			if err != nil {
@@ -512,7 +512,7 @@ func newSessionMovementUpdateCommand() *cobra.Command {
 			}
 			patch := buildSessionMovementPatch(cmd, &a)
 			if len(patch) == 0 {
-				return goclikit.UsageError(fmt.Errorf("nothing to change — pass at least one field flag"))
+				return errNothingToChange(cmd)
 			}
 			client, err := newAPIClient(cmd.Context())
 			if err != nil {
@@ -681,7 +681,7 @@ func newSessionSetUpdateCommand() *cobra.Command {
 				patch["notes"] = v.notes
 			}
 			if len(patch) == 0 {
-				return goclikit.UsageError(fmt.Errorf("nothing to change — pass at least one field flag"))
+				return errNothingToChange(cmd)
 			}
 
 			client, err := newAPIClient(cmd.Context())
