@@ -91,7 +91,7 @@ func printMusclesTable(out io.Writer, muscles []api.Muscle) {
 	_ = w.Flush()
 }
 
-// newMovementsRelatedCommand groups the relationship sub-commands: add / rm a
+// newMovementsRelatedCommand groups the relationship sub-commands: add / remove a
 // directional relationship (alternate, antagonist, ...) between two movements.
 func newMovementsRelatedCommand() *cobra.Command {
 	cmd := goclikit.AsNamespace(&cobra.Command{
@@ -99,8 +99,8 @@ func newMovementsRelatedCommand() *cobra.Command {
 		Short: "Manage a movement's relationships (alternates, antagonists, ...)",
 		Long: "Relate one movement to another so the swap-alternate flow can offer it.\n" +
 			"Kinds: alternate | antagonist | progression | regression | see_also.",
-		Example: "  meso movements related add 3 8 --kind alternate  offer movement 8 as a swap for 3\n" +
-			"  meso movements related rm 3 8 --kind alternate   stop offering it",
+		Example: "  meso movements related add 3 8 --kind alternate     offer movement 8 as a swap for 3\n" +
+			"  meso movements related remove 3 8 --kind alternate  stop offering it",
 	})
 	cmd.AddCommand(newMovementsRelatedAddCommand(), newMovementsRelatedRemoveCommand())
 	return cmd
@@ -153,9 +153,9 @@ func newMovementsRelatedRemoveCommand() *cobra.Command {
 	var kind string
 	var asJSON bool
 	cmd := &cobra.Command{
-		Use:     "rm <movement-id> <related-id> [--kind <kind>]",
+		Use:     "remove <movement-id> <related-id> [--kind <kind>]",
 		Short:   "Remove a relationship (omit --kind to remove every kind between the pair)",
-		Example: "  meso movements related rm 3 8 --kind alternate\n  meso movements related rm 3 8",
+		Example: "  meso movements related remove 3 8 --kind alternate\n  meso movements related remove 3 8",
 		Args:    cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id, err := api.ParseID(args[0])

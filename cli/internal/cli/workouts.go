@@ -314,7 +314,7 @@ func newWorkoutsDeleteCommand() *cobra.Command {
 }
 
 // newWorkoutMovementsCommand groups the composition sub-commands: add / edit /
-// reorder / rm operate on a workout's ordered movement list.
+// reorder / remove operate on a workout's ordered movement list.
 func newWorkoutMovementsCommand() *cobra.Command {
 	cmd := goclikit.AsNamespace(&cobra.Command{
 		Use:   "movements",
@@ -323,7 +323,7 @@ func newWorkoutMovementsCommand() *cobra.Command {
 			"reorder the list, or remove an entry. Entry ids come from `workouts show`.",
 		Example: "  meso workouts movements add 1 7 --sets 5 --reps 5  add movement 7 to workout 1\n" +
 			"  meso workouts movements reorder 1 4 2 3            put workout 1's entries in this order\n" +
-			"  meso workouts movements rm 1 4                     drop entry 4 from workout 1",
+			"  meso workouts movements remove 1 4                 drop entry 4 from workout 1",
 	})
 	// An entry id belongs to one workout and appears nowhere else, so this
 	// replaces the workouts set rather than adding to it. add also takes a
@@ -518,9 +518,9 @@ func newWorkoutMovementsReorderCommand() *cobra.Command {
 func newWorkoutMovementsRemoveCommand() *cobra.Command {
 	var asJSON bool
 	cmd := &cobra.Command{
-		Use:     "rm <workout-id> <entry-id>",
+		Use:     "remove <workout-id> <entry-id>",
 		Short:   "Remove one entry from a workout",
-		Example: "  meso workouts movements rm 1 4",
+		Example: "  meso workouts movements remove 1 4",
 		Args:    cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			workoutID, err := api.ParseWorkoutID(args[0])

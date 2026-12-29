@@ -350,7 +350,7 @@ func newSessionsDeleteCommand() *cobra.Command {
 }
 
 // newSessionMovementCommand groups the per-entry sub-commands: composing the session
-// (add / rm) and logging against it (done, edit).
+// (add / remove) and logging against it (done, edit).
 func newSessionMovementCommand() *cobra.Command {
 	cmd := goclikit.AsNamespace(&cobra.Command{
 		Use:   "movement",
@@ -430,9 +430,9 @@ func newSessionMovementAddCommand() *cobra.Command {
 func newSessionMovementRemoveCommand() *cobra.Command {
 	var asJSON bool
 	cmd := &cobra.Command{
-		Use:     "rm <session-id> <entry-id>",
+		Use:     "remove <session-id> <entry-id>",
 		Short:   "Drop one entry from a session",
-		Example: "  meso sessions movement rm 018f... 42",
+		Example: "  meso sessions movement remove 018f... 42",
 		Args:    cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			entryID, err := api.ParseID(args[1])
@@ -573,7 +573,7 @@ func newSessionSetCommand() *cobra.Command {
 			"off. Entry ids come from `sessions show`.",
 		Example: "  meso sessions set add 018f... 42                        log a set like the last one\n" +
 			"  meso sessions set add 018f... 42 --reps 8 --load 100lb  log a set that differs\n" +
-			"  meso sessions set rm 018f... 42 7                       remove set 7 from entry 42",
+			"  meso sessions set remove 018f... 42 7                   remove set 7 from entry 42",
 	})
 	cmd.AddCommand(
 		newSessionSetAddCommand(),
@@ -703,9 +703,9 @@ func newSessionSetUpdateCommand() *cobra.Command {
 func newSessionSetRemoveCommand() *cobra.Command {
 	var asJSON bool
 	cmd := &cobra.Command{
-		Use:     "rm <session-id> <entry-id> <set-id>",
+		Use:     "remove <session-id> <entry-id> <set-id>",
 		Short:   "Drop one logged set",
-		Example: "  meso sessions set rm 018f... 42 7",
+		Example: "  meso sessions set remove 018f... 42 7",
 		Args:    cobra.ExactArgs(3),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			entryID, setID, err := parseEntryAndSetIDs(args[1], args[2])
@@ -807,7 +807,7 @@ func printSessionDetail(out io.Writer, s api.Session) {
 }
 
 // printSessionSets lists the sets under each entry that has any. Set ids have to be
-// reachable for `sessions set edit/rm`, and the per-set numbers are the actual record
+// reachable for `sessions set edit/remove`, and the per-set numbers are the actual record
 // — the entry row above only summarizes them.
 func printSessionSets(out io.Writer, s api.Session) {
 	out = terminalWriter{out}

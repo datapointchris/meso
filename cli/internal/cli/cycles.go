@@ -293,7 +293,7 @@ func newCyclesDeleteCommand() *cobra.Command {
 }
 
 // newCycleWorkoutsCommand groups the sequence sub-commands: add / edit / reorder /
-// rm operate on a cycle's ordered workout list.
+// remove operate on a cycle's ordered workout list.
 func newCycleWorkoutsCommand() *cobra.Command {
 	cmd := goclikit.AsNamespace(&cobra.Command{
 		Use:   "workouts",
@@ -303,7 +303,7 @@ func newCycleWorkoutsCommand() *cobra.Command {
 			"Entry ids come from `cycles show`.",
 		Example: "  meso cycles workouts add 1 7 --week 1 --phase base  add workout 7 to cycle 1's first week\n" +
 			"  meso cycles workouts reorder 1 4 2 3                put cycle 1's entries in this order\n" +
-			"  meso cycles workouts rm 1 4                         drop entry 4 from cycle 1",
+			"  meso cycles workouts remove 1 4                     drop entry 4 from cycle 1",
 	})
 	withNotFoundHints(cmd, hintCycleEntries, hintCycles)
 	cmd.AddCommand(
@@ -491,9 +491,9 @@ func newCycleWorkoutsReorderCommand() *cobra.Command {
 func newCycleWorkoutsRemoveCommand() *cobra.Command {
 	var asJSON bool
 	cmd := &cobra.Command{
-		Use:     "rm <cycle-id> <entry-id>",
+		Use:     "remove <cycle-id> <entry-id>",
 		Short:   "Remove one entry from a cycle",
-		Example: "  meso cycles workouts rm 1 4",
+		Example: "  meso cycles workouts remove 1 4",
 		Args:    cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cycleID, err := api.ParseCycleID(args[0])
