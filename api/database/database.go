@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -61,7 +62,8 @@ func NewPool(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {
 		return nil, fmt.Errorf("creating connection pool: %w", err)
 	}
 
-	if err := waitForServer(ctx, pool.Ping); err != nil {
+	target := []any{"role", cfg.ConnConfig.User, "host", cfg.ConnConfig.Host, "database", cfg.ConnConfig.Database}
+	if err := waitForServer(ctx, pool.Ping, target...); err != nil {
 		pool.Close()
 		return nil, fmt.Errorf("pinging database as %s at %s/%s: %w", cfg.ConnConfig.User, cfg.ConnConfig.Host, cfg.ConnConfig.Database, err)
 	}
@@ -69,10 +71,13 @@ func NewPool(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {
 	return pool, nil
 }
 
-func waitForServer(ctx context.Context, ping func(context.Context) error) error {
+// waitForServer logs each attempt that fails, with target's attributes, so a
+// process ended mid-wait has already said which server it was waiting on.
+func waitForServer(ctx context.Context, ping func(context.Context) error, target ...any) error {
+	started := time.Now()
 	ctx, cancel := context.WithTimeout(ctx, serverWait)
 	defer cancel()
-	for {
+	for attempt := 1; ; attempt++ {
 		err := ping(ctx)
 		var answered *pgconn.PgError
 		switch {
@@ -81,9 +86,14 @@ func waitForServer(ctx context.Context, ping func(context.Context) error) error 
 		case errors.As(err, &answered) && !passingAnswers[answered.Code]:
 			return err
 		}
+		slog.WarnContext(ctx, "database not answering yet", append([]any{"attempt", attempt, "waited", time.Since(started).Round(time.Second).String(), "err", err}, target...)...)
 		select {
 		case <-ctx.Done():
-			return fmt.Errorf("no answer within %v: %w", serverWait, err)
+			waited := time.Since(started).Round(time.Second)
+			if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+				return fmt.Errorf("no answer within %v: %w", waited, err)
+			}
+			return fmt.Errorf("stopped after %v while waiting for an answer: %w", waited, err)
 		case <-time.After(serverRetry):
 		}
 	}
