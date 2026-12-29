@@ -75,7 +75,7 @@ func (r *LogRepo) List(ctx context.Context, f models.FitnessLogEntryFilter) ([]m
 	if len(where) > 0 {
 		query += " WHERE " + strings.Join(where, " AND ")
 	}
-	query += " ORDER BY entry_date DESC, created_at DESC"
+	query += " ORDER BY entry_date DESC, created_at DESC, id DESC"
 
 	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {

@@ -94,7 +94,7 @@ func (r *SessionRepo) List(ctx context.Context, f models.WorkoutSessionFilter) (
 	if len(where) > 0 {
 		query += " WHERE " + strings.Join(where, " AND ")
 	}
-	query += " ORDER BY s.performed_on DESC, s.created_at DESC"
+	query += " ORDER BY s.performed_on DESC, s.created_at DESC, s.id DESC"
 
 	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
@@ -296,7 +296,7 @@ func (r *SessionRepo) attachPreviousActuals(ctx context.Context, s *models.Worko
 			AND sm.done
 			AND EXISTS (SELECT 1 FROM session_sets ss WHERE ss.session_movement_id = sm.id)
 			AND (prev.performed_on, prev.created_at) < ($2, $3)
-		ORDER BY sm.movement_id, prev.performed_on DESC, prev.created_at DESC`,
+		ORDER BY sm.movement_id, prev.performed_on DESC, prev.created_at DESC, sm.id DESC`,
 		ids, performedOn, s.CreatedAt)
 	if err != nil {
 		return fmt.Errorf("loading previous actuals: %w", err)

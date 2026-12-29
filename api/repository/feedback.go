@@ -58,7 +58,7 @@ func (r *FeedbackRepo) List(ctx context.Context, f models.FeedbackFilter) ([]mod
 	if len(where) > 0 {
 		query += " WHERE " + strings.Join(where, " AND ")
 	}
-	query += " ORDER BY created_at DESC"
+	query += " ORDER BY created_at DESC, id DESC"
 
 	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {

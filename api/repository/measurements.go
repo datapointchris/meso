@@ -44,7 +44,7 @@ func scanMetric(row pgx.Row) (models.MetricDefinition, error) {
 // ListMetrics returns the metric-definition vocabulary, grouped by category then
 // name — the metrics a measurement can reference and the stats page groups by.
 func (r *MeasurementRepo) ListMetrics(ctx context.Context) ([]models.MetricDefinition, error) {
-	rows, err := r.pool.Query(ctx, metricSelect+" ORDER BY category, label")
+	rows, err := r.pool.Query(ctx, metricSelect+" ORDER BY category, label, name")
 	if err != nil {
 		return nil, fmt.Errorf("listing metrics: %w", err)
 	}
@@ -196,7 +196,7 @@ func (r *MeasurementRepo) ListMeasurements(ctx context.Context, f models.Measure
 	if len(where) > 0 {
 		query += " WHERE " + strings.Join(where, " AND ")
 	}
-	query += " ORDER BY measured_on DESC, created_at DESC"
+	query += " ORDER BY measured_on DESC, created_at DESC, id DESC"
 
 	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
@@ -325,7 +325,7 @@ func (r *MeasurementRepo) Trend(ctx context.Context, metric string, f models.Mea
 
 	rows, err := r.pool.Query(ctx,
 		`SELECT measured_on, value FROM measurements WHERE `+strings.Join(where, " AND ")+
-			` ORDER BY measured_on, created_at`, args...)
+			` ORDER BY measured_on, created_at, id`, args...)
 	if err != nil {
 		return models.MetricTrend{}, fmt.Errorf("loading trend: %w", err)
 	}
