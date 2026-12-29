@@ -153,6 +153,14 @@ spec:
               port: http
             periodSeconds: 10
             timeoutSeconds: 3
+          # The server listens only once Postgres answers, which it waits up to
+          # 60 s for. 18 tries 5 s apart outlast that wait, and liveness starts
+          # only after this probe passes.
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 18
           # The listening port, so a Postgres outage never restarts the pod.
           livenessProbe:
             tcpSocket:
