@@ -26,7 +26,7 @@ func newAdminFeedbackCommand() *cobra.Command {
 			"membership in the admin group.",
 		Example: "  meso admin feedback list                      feedback still to work through\n" +
 			"  meso admin feedback show 019f...              one item in full\n" +
-			"  meso admin feedback done 019f...              mark it handled\n" +
+			"  meso admin feedback complete 019f...          mark it handled\n" +
 			"  meso admin feedback list --status all --json  everything, for another tool to read",
 	})
 	withNotFoundHints(cmd, hintFeedback)
@@ -35,7 +35,7 @@ func newAdminFeedbackCommand() *cobra.Command {
 		newFeedbackShowCommand(),
 		newFeedbackAddCommand(),
 		newFeedbackEditCommand(),
-		newFeedbackDoneCommand(),
+		newFeedbackCompleteCommand(),
 		newFeedbackDeleteCommand(),
 	)
 	return cmd
@@ -210,13 +210,15 @@ func newFeedbackEditCommand() *cobra.Command {
 	return cmd
 }
 
-func newFeedbackDoneCommand() *cobra.Command {
+func newFeedbackCompleteCommand() *cobra.Command {
 	var asJSON bool
 	cmd := &cobra.Command{
-		Use:     "done <id>",
-		Short:   "Close a piece of feedback",
-		Long:    "Mark feedback done. Sugar over `edit --status done`, since closing is the verb\n you reach for constantly and editing is the one you rarely do.",
-		Example: "  meso admin feedback done 019f...",
+		Use:   "complete <id>",
+		Short: "Close a piece of feedback",
+		Long: "Close a piece of feedback for good by setting its status to done. Sugar over\n" +
+			"`edit --status done`, since closing is the verb you reach for constantly and\n" +
+			"editing is the one you rarely do.",
+		Example: "  meso admin feedback complete 019f...",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := newAPIClient(cmd.Context())
