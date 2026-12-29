@@ -1,6 +1,8 @@
 # The meso API: a Deployment behind a Service. It keeps every row in Postgres
-# and no state on its pod. On start it applies its goose migrations as the
-# database's owner, then serves as role meso_app.
+# and no state on its pod. It serves as role meso_app, and refuses to start on
+# a schema whose migrations are behind its own. So the cluster has to apply
+# ../migrate first and wait for its Job to complete before it applies this
+# directory of the same release.
 #
 # The cluster supplies what this directory does not create:
 #
@@ -15,8 +17,6 @@
 # - A Secret named postgres-app, holding the Postgres login as POSTGRES_HOST,
 #   POSTGRES_PORT, POSTGRES_USERNAME, POSTGRES_PASSWORD and POSTGRES_DB, for
 #   role meso_app. It reads and writes every table and changes no schema.
-# - A Secret named postgres, with the same keys for role meso, which owns the
-#   schema. The API reads only its username and password, for the migrations.
 # - Each NetworkPolicy the pod reaches Postgres, the identity provider and the
 #   telemetry collector through, and the one letting the web pod reach it.
 apiVersion: v1
@@ -101,8 +101,8 @@ spec:
                 name: meso-settings
             - secretRef:
                 name: meso-secrets
-          # An env entry wins over envFrom, so the logins always come from the
-          # two Postgres Secrets, and no settings key turns authentication off.
+          # An env entry wins over envFrom, so the login always comes from the
+          # Postgres Secret, and no settings key turns authentication off.
           env:
             - name: MESO_ENV
               value: production
@@ -139,16 +139,6 @@ spec:
                 secretKeyRef:
                   name: postgres-app
                   key: POSTGRES_DB
-            - name: POSTGRES_OWNER_USERNAME
-              valueFrom:
-                secretKeyRef:
-                  name: postgres
-                  key: POSTGRES_USERNAME
-            - name: POSTGRES_OWNER_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: postgres
-                  key: POSTGRES_PASSWORD
           # Endpoints drop a terminating pod a moment after TERM reaches it, so
           # the sleep keeps it accepting until no proxy routes to it.
           lifecycle:
@@ -178,7 +168,7 @@ spec:
               memory: 128Mi
             limits:
               memory: 128Mi
-          # The server reads its migrations from the image and writes no file.
+          # The server reads its migrations' versions from the image and writes no file.
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

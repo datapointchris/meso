@@ -1,8 +1,12 @@
+// Command meso-api serves the meso API, logged in to Postgres as the role
+// POSTGRES_USERNAME names, which holds DML on every table and no DDL. It
+// refuses a database whose migrations are behind its own. `meso-api migrate`
+// brings them forward, then writes the lookup rows, logged in as the database's
+// owner, and exits. Each deployment runs it before the server starts.
 package main
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -18,7 +22,6 @@ import (
 	"github.com/datapointchris/gobrowserlogin/postgresstore"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jackc/pgx/v5/stdlib"
-	"github.com/pressly/goose/v3"
 
 	"meso/api/config"
 	"meso/api/database"
@@ -32,6 +35,14 @@ func main() {
 	// stdout can query their fields as labels.
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo})))
 
+	if len(os.Args) > 1 {
+		if err := command(os.Args[1:]); err != nil {
+			slog.Error("migrate", "err", err)
+			os.Exit(1)
+		}
+		return
+	}
+
 	cfg, err := config.Load()
 	if err != nil {
 		slog.Error("settings", "err", err)
@@ -40,33 +51,18 @@ func main() {
 
 	ctx := context.Background()
 
-	// Migrations need a database/sql driver, not pgxpool — goose's contract.
-	migrateDB, err := sql.Open("pgx", cfg.OwnerDatabaseURL)
-	if err != nil {
-		slog.Error("open db for migration", "err", err)
-		os.Exit(1)
-	}
-	if err = goose.SetDialect("postgres"); err != nil {
-		slog.Error("goose dialect", "err", err)
-		os.Exit(1)
-	}
-	if err = goose.Up(migrateDB, "migrations"); err != nil {
-		slog.Error("migrations", "err", err)
-		os.Exit(1)
-	}
-	_ = migrateDB.Close()
-	slog.Info("migrations applied", "role", database.Role(cfg.OwnerDatabaseURL))
-
 	pool, err := database.NewPool(ctx, cfg.DatabaseURL)
 	if err != nil {
 		slog.Error("database pool", "err", err)
 		os.Exit(1)
 	}
-	defer pool.Close()
 	slog.Info("connected to database", "role", pool.Config().ConnConfig.User)
-	if cfg.OwnerDatabaseURL == cfg.DatabaseURL {
-		slog.Warn("POSTGRES_OWNER_USERNAME is unset, so the server's pool logs in as the role that migrates, and holds its DDL")
+	if err := database.CheckMigrated(ctx, pool, migrationsDir); err != nil {
+		pool.Close()
+		slog.Error("schema", "err", err)
+		os.Exit(1)
 	}
+	defer pool.Close()
 
 	var metadata http.Handler
 	if cfg.PublicURL != "" {
@@ -84,6 +80,10 @@ func main() {
 		// is down at start costs the browser login and bearer verification until
 		// it answers, rather than the whole API. /health leaves them out, so the
 		// outage does not take the API out of service either.
+		if cfg.OIDCIssuer == "" {
+			slog.Error("settings", "err", "OIDC_ISSUER is unset: production verifies every token against the identity provider it names, and logs browsers in through it")
+			os.Exit(1)
+		}
 		verifier, verifierErr := goapiauth.NewConnecting(goapiauth.Config{
 			Issuer:        cfg.OIDCIssuer,
 			PersonPrefix:  cfg.CLIClientIDPrefix,

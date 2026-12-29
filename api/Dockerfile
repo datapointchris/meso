@@ -19,8 +19,9 @@ RUN apk upgrade --no-cache \
     && adduser -D -u 10011 meso
 WORKDIR /app
 COPY --from=builder /build/meso-api .
-# The seed one-shot ships alongside the server so lookups/catalog data can be
-# loaded in any environment: `docker compose run --rm --entrypoint ./meso-seed api`.
+# `./meso-api migrate` migrates and writes the lookup rows. The seed one-shot
+# writes the same rows alone, for a compose host's deploy that runs it after
+# the stack is up: `docker compose run --rm --entrypoint ./meso-seed api`.
 COPY --from=builder /build/meso-seed .
 COPY --from=builder /build/migrations ./migrations
 USER 10011:10011

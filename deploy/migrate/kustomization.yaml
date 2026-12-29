@@ -1,0 +1,22 @@
+# The schema migration and the lookup rows, as a release's manifests artifact
+# carries them. The cluster has to apply this path and wait for its Job to
+# complete before it applies app/ of the same release, because the API refuses
+# a schema whose migrations are behind its own. One apply of both would start
+# the API beside the Job rather than after it.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - migration.yaml
+# The same labels and image as app/, which the release sets the same way.
+labels:
+  - pairs:
+      app.kubernetes.io/name: meso
+      app.kubernetes.io/part-of: meso
+      app.kubernetes.io/managed-by: kustomize
+    includeTemplates: true
+# The release sets newName and digest in its own copy of this directory before
+# it pushes it, with `kustomize edit set image`. Until then the digest is
+# zeros, so the committed base names an image that no registry serves.
+images:
+  - name: meso-api
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000

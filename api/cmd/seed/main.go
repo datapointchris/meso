@@ -1,11 +1,13 @@
-// Command seed is a one-shot bootstrap that loads the FK-backbone lookups a blank
-// DB needs before it can accept any write. It UPSERTs every row (ON CONFLICT DO
-// NOTHING / DO UPDATE on the lookups only), so it's idempotent and safe to re-run
-// on every deploy against a live, populated DB — it only ever ensures the backbone
-// exists, never touching content. This is NOT a migration: it carries data, which
-// must never ride the goose ledger. The API applies migrations on startup, then
-// this runs as the owner role the migrations use, which POSTGRES_OWNER_USERNAME
-// and POSTGRES_OWNER_PASSWORD name.
+// Command seed writes the FK-backbone lookups a blank database needs before it
+// can accept any write. It upserts every row, so it is idempotent and safe to
+// re-run on every deploy against a live, populated database. It only ever
+// ensures the backbone exists and never touches content. This is NOT a
+// migration: it carries data, which must never ride the goose ledger. It logs
+// in as the owner, which POSTGRES_OWNER_USERNAME and POSTGRES_OWNER_PASSWORD
+// name, once `meso-api migrate` has made the schema.
+//
+// `meso-api migrate` writes the same rows after it migrates. This command stays
+// for a compose host whose deploy runs it after the stack is up.
 //
 // Scope is deliberately minimal — only the categoricals with no CLI verb behind
 // them, which the lookups package holds. All actual content — metrics, movements,
@@ -49,16 +51,10 @@ func run() error {
 	}
 	defer pool.Close()
 
-	total, err := lookups.SeedVocabularies(ctx, pool)
+	written, err := lookups.Seed(ctx, pool)
 	if err != nil {
-		return fmt.Errorf("seeding lookups after %d: %w", total, err)
+		return fmt.Errorf("seeding lookups after %d rows: %w", written, err)
 	}
-	slog.Info("seeded lookups", "count", total)
-
-	muscleCount, err := lookups.SeedMuscles(ctx, pool)
-	if err != nil {
-		return fmt.Errorf("seeding muscles after %d: %w", muscleCount, err)
-	}
-	slog.Info("seeded muscles", "count", muscleCount)
+	slog.Info("seeded lookups", "rows", lookups.Rows(), "written", written)
 	return nil
 }

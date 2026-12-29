@@ -7,9 +7,8 @@
 #
 # Run with:  docker compose -f docker-compose.dev.yml up --build
 #
-# Migrations run automatically on api start. Seed the lookup tables once after
-# first boot (the seed one-shot ships in the api image):
-#   docker compose -f docker-compose.dev.yml run --rm --entrypoint ./meso-seed api
+# The api service runs `meso-api migrate` as the owner before it serves, which
+# applies the migrations and writes the lookup tables.
 #
 # For production deployment, see docker-compose.yml.
 
@@ -28,7 +27,7 @@ services:
       - '127.0.0.1:5459:5432'
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./postgres-init/owner-and-app-roles.sql:/docker-entrypoint-initdb.d/owner-and-app-roles.sql:ro
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       # Over TCP, which the image's first-boot server does not listen on, so the
       # API waits until the roles exist.
@@ -40,6 +39,7 @@ services:
   api:
     build:
       context: ./api
+    command: ['sh', '-c', './meso-api migrate && exec ./meso-api']
     environment:
       POSTGRES_HOST: postgres
       POSTGRES_DB: meso
