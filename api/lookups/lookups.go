@@ -1,12 +1,14 @@
 // Package lookups holds the rows every lookup table must carry before the
 // database accepts a write, and writes them. They are the categoricals with no
 // CLI verb behind them: the vocabularies below, and the muscle catalog in
-// muscles.go. cmd/seed writes them to a deployment and the handler tests write
-// them to a throwaway database, so a test runs against the rows production has.
+// muscles.go. `meso-api migrate` writes them to a deployment after it migrates,
+// and the handler tests write them to a throwaway database, so a test runs
+// against the rows production has.
 package lookups
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -25,36 +27,41 @@ var vocabularies = []vocabulary{
 	{"load_modes", []string{"weighted", "bodyweight", "timed", "assisted"}},
 }
 
-// SeedVocabularies upserts every name of every vocabulary, returning the count
-// of rows written. Uses ON CONFLICT DO NOTHING so re-runs are no-ops.
-func SeedVocabularies(ctx context.Context, pool *pgxpool.Pool) (int, error) {
-	total := 0
+// Seed upserts every vocabulary name and the muscle catalog, and returns how
+// many rows it inserted or changed. A database that already holds every row
+// as this release has it gets no write, so a re-run returns 0.
+func Seed(ctx context.Context, pool *pgxpool.Pool) (int, error) {
+	written := 0
 	for _, v := range vocabularies {
 		for _, name := range v.names {
 			// Table name is a trusted constant from this file, never user input.
 			query := "INSERT INTO " + v.table + " (name) VALUES ($1) ON CONFLICT (name) DO NOTHING"
-			if _, err := pool.Exec(ctx, query, name); err != nil {
-				return total, err
+			tag, err := pool.Exec(ctx, query, name)
+			if err != nil {
+				return written, fmt.Errorf("seeding %s: %w", v.table, err)
 			}
-			total++
+			written += int(tag.RowsAffected())
 		}
 	}
-	return total, nil
-}
-
-// SeedMuscles upserts the muscle catalog (name + region), returning the count
-// written. ON CONFLICT keeps re-runs no-ops while refreshing region if it changed.
-func SeedMuscles(ctx context.Context, pool *pgxpool.Pool) (int, error) {
-	count := 0
 	for _, m := range muscles {
-		_, err := pool.Exec(ctx,
+		tag, err := pool.Exec(ctx,
 			`INSERT INTO muscles (name, region) VALUES ($1, $2)
-			 ON CONFLICT (name) DO UPDATE SET region = EXCLUDED.region`,
+			 ON CONFLICT (name) DO UPDATE SET region = EXCLUDED.region
+			 WHERE muscles.region IS DISTINCT FROM EXCLUDED.region`,
 			m.Name, m.Region)
 		if err != nil {
-			return count, err
+			return written, fmt.Errorf("seeding muscles: %w", err)
 		}
-		count++
+		written += int(tag.RowsAffected())
 	}
-	return count, nil
+	return written, nil
+}
+
+// Rows is how many rows Seed ensures, written or already there.
+func Rows() int {
+	total := len(muscles)
+	for _, v := range vocabularies {
+		total += len(v.names)
+	}
+	return total
 }

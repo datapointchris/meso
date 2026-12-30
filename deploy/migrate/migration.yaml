@@ -1,0 +1,119 @@
+# `meso-api migrate` from the API's own image, against the Postgres the API
+# uses. It brings the schema to the image's newest migration, then writes the
+# lookup rows the release holds, and exits. Each migration keeps the release
+# before it working, so the old pod serves on the new schema until the new one
+# starts. On a schema already at the newest migration it applies none, and on
+# one already holding every lookup row it writes none. Its log names the
+# version it reached and how many lookup rows it wrote.
+#
+# The cluster supplies what this directory does not create:
+#
+# - A Secret named postgres, holding the owner's login as POSTGRES_HOST,
+#   POSTGRES_PORT, POSTGRES_USERNAME, POSTGRES_PASSWORD and POSTGRES_DB. The
+#   owner, meso, alone changes the schema and writes the lookup rows.
+# - The NetworkPolicy the pod reaches Postgres and the cluster's DNS through.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: meso-migrate
+  labels:
+    app.kubernetes.io/instance: meso-migrate
+    app.kubernetes.io/component: migration
+automountServiceAccountToken: false
+---
+# A Job's pod template cannot change once created, so Flux's force annotation
+# replaces the Job when a release changes its image, and that runs the next
+# migration. It sets no ttlSecondsAfterFinished: Flux would recreate a Job the
+# TTL deleted, and run it again. Applied without Flux, delete the finished Job
+# before applying a new release.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: meso-migrate
+  labels:
+    app.kubernetes.io/instance: meso-migrate
+    app.kubernetes.io/component: migration
+  annotations:
+    kustomize.toolkit.fluxcd.io/force: enabled
+    kubernetes.io/description: Migrates the meso Postgres schema to the release's newest and writes its lookup rows before its API rolls out
+    ignore-check.kube-linter.io/job-ttl-seconds-after-finished: 'Flux recreates a Job its TTL deleted, and would run the migration again'
+spec:
+  # The command waits up to a minute for its first connection, which covers a
+  # NetworkPolicy that drops a new pod's packets for a moment. Retries cover a
+  # Postgres still starting past that. The command exits 1 for that and for a
+  # migration that fails, so no exit code is told apart.
+  backoffLimit: 4
+  activeDeadlineSeconds: 300
+  # A drain or a preemption spends no retry.
+  podFailurePolicy:
+    rules:
+      - action: Ignore
+        onPodConditions:
+          - type: DisruptionTarget
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: meso-migrate
+        app.kubernetes.io/component: migration
+    spec:
+      restartPolicy: Never
+      serviceAccountName: meso-migrate
+      automountServiceAccountToken: false
+      # As in app/: a Service named postgres would otherwise set POSTGRES_PORT.
+      enableServiceLinks: false
+      # As in app/: the pod names the uid of the image it shares with the API.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10011
+        runAsGroup: 10011
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate
+          image: meso-api
+          imagePullPolicy: IfNotPresent
+          # The image's working directory is /app, where the migrations sit.
+          command: [/app/meso-api, migrate]
+          # POSTGRES_PORT may be left out of the Secret, and then reads as 5432.
+          env:
+            - name: POSTGRES_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: postgres
+                  key: POSTGRES_HOST
+            - name: POSTGRES_PORT
+              valueFrom:
+                secretKeyRef:
+                  name: postgres
+                  key: POSTGRES_PORT
+                  optional: true
+            - name: POSTGRES_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: postgres
+                  key: POSTGRES_USERNAME
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres
+                  key: POSTGRES_PASSWORD
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: postgres
+                  key: POSTGRES_DB
+          # The migrations are DDL and small backfills, and the lookup rows
+          # number under a hundred. A data migration moving rows can take more,
+          # so the limit sits above the request.
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 128Mi
+          # The command reads its migrations from the image and writes no file.
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]

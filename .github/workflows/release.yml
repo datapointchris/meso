@@ -35,6 +35,7 @@ jobs:
   validate:
     uses: ./.github/workflows/validate.yml
     permissions:
+      packages: read
       id-token: write
       actions: write
       contents: read
@@ -90,9 +91,7 @@ jobs:
   #
   # Deploy is automatic and lives outside this file. When this workflow
   # finishes, GitHub fires a repo `workflow_run` webhook, and its receiver pulls
-  # the new images and restarts the compose stack. The manual redeploy workflow
-  # sends that webhook again for its commit's newest finished run of this
-  # workflow, for a redeploy with no new commit.
+  # the new images and restarts the compose stack.
   #
   # The receiver deploys only when the finished workflow's path is this file's,
   # so renaming this file stops every deploy until the receiver names the new one.

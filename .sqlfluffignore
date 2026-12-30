@@ -1,0 +1,3 @@
+# A byte copy of the cluster's converge SQL. It changes only where the
+# cluster's repository writes it. Its psql variables do not parse as SQL.
+postgres-init/cluster/

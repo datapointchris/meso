@@ -50,14 +50,15 @@ func (r *StatsRepo) Summary(ctx context.Context) (models.StatsSummary, error) {
 // join is a LEFT JOIN from the definitions so a metric with no readings still comes
 // back — with an empty Points slice and null summary numbers. That is deliberate:
 // the stats page is where a reading gets recorded, so it has to show what *can* be
-// recorded, not only what already has history. Ordering by (category, label) then
-// date makes the grouping below a single linear pass.
+// recorded, not only what already has history. Ordering by (category, label,
+// name) then date makes the grouping below a single linear pass, even where two
+// metrics share a label.
 func (r *StatsRepo) metricTrends(ctx context.Context) ([]models.MetricTrend, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT d.*, m.measured_on, m.value
 		FROM (`+metricSelect+`) d
 		LEFT JOIN measurements m ON m.metric = d.name
-		ORDER BY d.category, d.label, m.measured_on, m.created_at`)
+		ORDER BY d.category, d.label, d.name, m.measured_on, m.created_at, m.id`)
 	if err != nil {
 		return nil, fmt.Errorf("loading metric trends: %w", err)
 	}

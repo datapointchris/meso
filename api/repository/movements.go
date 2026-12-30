@@ -160,7 +160,7 @@ func (r *MovementRepo) attachMuscles(ctx context.Context, movements []models.Mov
 		FROM movement_muscles mm
 		JOIN muscles mu ON mu.name = mm.muscle
 		WHERE mm.movement_id = ANY($1)
-		ORDER BY mu.region, mm.muscle`, ids)
+		ORDER BY mu.region, mm.muscle, mm.role`, ids)
 	if err != nil {
 		return fmt.Errorf("loading muscles: %w", err)
 	}

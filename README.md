@@ -46,28 +46,30 @@ A local stack needs Docker and nothing else.
 
 ```bash
 git clone https://github.com/datapointchris/meso && cd meso
-docker compose -f docker-compose.dev.yml up --build -d                          # Postgres, the API and the SPA, built from source
-docker compose -f docker-compose.dev.yml run --rm --entrypoint ./meso-seed api  # the lookup rows every write needs; safe to re-run
-curl localhost:8088/health                                                      # {"status":"ok"}: migrated, and Postgres answered
+docker compose -f docker-compose.dev.yml up --build -d   # Postgres, the API and the SPA, built from source
+curl localhost:8088/health                                # {"status":"ok"}: migrated, and Postgres answered
 ```
 
 Then browse to `http://localhost:8080`. Caddy serves the SPA there and proxies `/api/*` to the API
 on 8088. Postgres listens on 5459. The API runs with `MESO_ENV=development`, which checks no credential
 and treats every request as the admin.
 
-The seed is its own step because migrations carry no content. It inserts the lookup vocabularies
-and the muscle catalog, upserting each row, so a second run changes nothing. Everything else
-arrives through the CLI or the app.
+The API's container runs `meso-api migrate` before it serves. That applies the migrations as the
+owner, then writes the lookup vocabularies and the muscle catalog. The lookup rows are a seed rather
+than a migration because migrations carry no content. Each row is upserted, so a second run writes
+nothing. Everything else arrives through the CLI or the app.
 
-To work on one piece from source, stop its container and run it with `task`. `task api:dev` runs
-the API against the compose Postgres and migrates on start. `task web:dev` runs Vite on 3001 and
+To work on one piece from source, stop its container and run it with `task`. `task api:dev`
+migrates the compose Postgres, then runs the API against it. `task web:dev` runs Vite on 3001 and
 proxies `/api` to 8088. `task setup` installs web's npm dependencies first, which a fresh checkout
 lacks. `task test` runs every suite. The API's handler tests start a throwaway Postgres through
 testcontainers, so they need Docker. To reuse a database instead, set `TEST_DATABASE_URL` to its
 `meso_app` login and `TEST_MIGRATION_DATABASE_URL` to its owner's.
 
 The dev and test databases hold two roles, which `postgres-init/owner-and-app-roles.sql` creates.
-`meso` owns the database, runs the migrations and seeds. `meso_app` is what the API's pool logs in
+It then runs `postgres-init/cluster/converge-owner-and-app-role.sql`, a byte copy of the role
+converge that production's Postgres runs, so each role holds what it holds there. `meso` owns the
+database, runs the migrations and seeds. `meso_app` is what the API's pool logs in
 as: it reads and writes every table and changes no schema. When the API runs a statement that
 `meso_app` holds no grant for, a test fails before any request does. Postgres runs that script
 only when it creates its data directory. So when an older dev volume lacks `meso_app`,
@@ -445,12 +447,16 @@ same either way. The app's exclusion list applies to its own internals.
   cycles. UUID7 keeps offline creation possible.
 - Filtering is server-side. A list endpoint owns its query parameters and builds the `WHERE` in
   SQL, so the CLI and the web share one filter definition.
-- Migrations are goose DDL, applied when the API starts. No content rides them.
+- Migrations are goose DDL, applied by `meso-api migrate` as the database's owner before the
+  server starts. The server refuses a schema whose migrations are behind its own. No content rides
+  them.
 
-**The seed carries only the foreign-key backbone.** `cmd/seed` writes the lookups no CLI verb
-writes, and the muscle catalog. `api/lookups` holds the rows, and the handler tests write the same
-ones. The seed runs after every deploy, idempotently, so no fresh environment comes up unable to
-write. Everything else is content loaded through the CLI (`meso metrics
+**The seed carries only the foreign-key backbone.** `meso-api migrate` writes the lookups no CLI
+verb writes, and the muscle catalog, once it has migrated. `api/lookups` holds the rows, and the
+handler tests write the same ones. Every deploy runs it before its server, idempotently, so no
+fresh environment comes up unable to write. Its log says how many rows it wrote, which is 0 on a
+database that already holds them. `meso-seed` writes the same rows alone. Everything else is
+content loaded through the CLI (`meso metrics
 define`, `meso movements create`, `meso workouts create`, `meso cycles create`). That exercises the
 real API write path. The rule: an entity with a CLI verb is imported, never seeded.
 
@@ -568,7 +574,8 @@ prints an error. It skips a dev build, a non-terminal and CI. Set `NO_AUTO_UPDAT
 ## The API — one route table, filtered in SQL, behind three kinds of credential
 
 The API is one Go binary on `net/http`'s ServeMux with method routing. It reaches Postgres through
-pgx and applies goose migrations at startup.
+pgx, and refuses to start on a schema whose goose migrations are behind its own. `meso-api migrate`
+applies them.
 
 ```bash
 curl localhost:8088/health                                    # unauthenticated; 503 when Postgres does not answer
@@ -665,32 +672,35 @@ cosign verify ghcr.io/datapointchris/meso/manifests:<semver> \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
-`deploy/app/` holds the API and the web app as their images run today. The API applies its
-migrations at start as the owner, from Secret `postgres`, and serves as `meso_app`, from Secret
-`postgres-app`. The cluster supplies the namespace, the route, ConfigMap `meso-settings` and Secret
-`meso-secrets`. Nothing applies these manifests yet, so the host's deploy below is how meso runs.
+The manifests hold two kustomize paths:
 
-When the workflow finishes, GitHub fires a repository `workflow_run` webhook. Its receiver lives
-outside this repo. It resolves `meso/deploy:sha-<12>` for the run's head commit, pulls that
-directory by its digest, and runs its `docker-compose.yml` on the host. The `docker-compose.yml` in
-this repo is the template the release renders, so the host never runs a `:latest` image:
+- `deploy/migrate/` is Job `meso-migrate`. It runs `meso-api migrate` as the owner, from Secret
+  `postgres`, which brings the schema to the release's newest migration and writes the lookup rows.
+  On a schema already there it applies nothing and writes nothing, so running it again after a
+  restore of the database is safe.
+- `deploy/app/` is the API and the web app. The API serves as `meso_app`, from Secret
+  `postgres-app`, and refuses a schema behind its own.
+
+So a cluster has to apply `migrate/` and wait for its Job to complete before it applies `app/` of
+the same release. Two Flux Kustomizations over the one artifact do that, the second naming the
+first in `dependsOn`. The cluster supplies the namespace, the route, ConfigMap `meso-settings`
+holding `PUBLIC_URL`, `OIDC_ISSUER` and `OTEL_EXPORTER_OTLP_ENDPOINT`, and Secret `meso-secrets`.
+
+The deploy directory serves a compose host instead. The `docker-compose.yml` in this repo is the
+template the release renders, so the host never runs a `:latest` image. Its API runs
+`meso-api migrate` as the owner from its env file, then serves:
 
 ```bash
 docker compose pull && docker compose up -d --no-build  # the images that release pushed, by digest; nothing compiles on the host
-docker compose run --rm --entrypoint ./meso-seed api    # after up, once the API has migrated; idempotent
 ```
 
-A webhook 200 means the deploy script started, not that it succeeded. The receiver's own log
-answers "did it deploy?", and `gh run list` does not. The receiver deploys only when the finished
-workflow's path is `release.yml`, so renaming that file stops every deploy. Dispatching
-`.github/workflows/redeploy.yml` sends the webhook again for its commit's newest finished
-`release.yml` run, which deploys that release again with no new commit. Where that run succeeded
-without pushing a deploy directory, it sends the newest earlier run that pushed one. The deploy
-directory's push and the signed redeploy both run in reusable-workflows' `webapp-deploy.yml`.
+A host can deploy each release from the `workflow_run` event GitHub sends when the workflow
+finishes. Such a receiver lives outside this repo. Renaming `release.yml`, or the jobs `Build & Push
+Image — api`, `Build & Push Image — web` and `Push the deploy directory`, moves what it waits for.
 
-`docker-compose.yml` reads its secrets from env files that are never committed:
-`/etc/meso/.env.postgres` for Postgres and `/etc/meso/.env.api` for the API. It sets `PUBLIC_URL`
-and `OTEL_EXPORTER_OTLP_ENDPOINT` inline, so a deployment edits them there. The API reads:
+`docker-compose.yml` reads its secrets and its addresses from env files that are never committed:
+`/etc/meso/.env.postgres` for Postgres and `/etc/meso/.env.api` for the API. It sets only
+`OTEL_EXPORTER_OTLP_ENDPOINT` inline. The API reads:
 
 | Variable | What it sets |
 | --- | --- |
@@ -698,9 +708,9 @@ and `OTEL_EXPORTER_OTLP_ENDPOINT` inline, so a deployment edits them there. The 
 | `POSTGRES_PORT` | its port, 5432 by default |
 | `POSTGRES_DB` | the database's name |
 | `POSTGRES_USERNAME`, `POSTGRES_PASSWORD` | the server's login, a role holding DML and no DDL |
-| `POSTGRES_OWNER_USERNAME`, `POSTGRES_OWNER_PASSWORD` | the owner's login. The migrations and `meso-seed` use it. Unset, both use the server's login, and the API warns that its pool can change the schema |
+| `POSTGRES_OWNER_USERNAME`, `POSTGRES_OWNER_PASSWORD` | the owner's login, which `meso-api migrate` and `meso-seed` use. Unset, both use `POSTGRES_USERNAME`'s login, as a migration job handed only the owner's login does |
 | `MESO_ENV` | `development` accepts every request unauthenticated; any other value enforces auth. `production` by default |
-| `OIDC_ISSUER` | the identity provider whose JWKS signs the CLI's tokens, and which logs the browser in |
+| `OIDC_ISSUER` | the identity provider whose JWKS signs the CLI's tokens, and which logs the browser in. No default; production refuses to start without it |
 | `MESO_CLI_CLIENT_ID_PREFIX` | the `client_id` prefix a token must carry, `meso-cli-` by default |
 | `MESO_WEB_CLIENT_ID` | the confidential client the API logs browsers in as, `meso-web` by default |
 | `MESO_WEB_CLIENT_SECRET` | that client's secret; production refuses to start without it |

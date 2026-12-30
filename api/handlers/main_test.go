@@ -21,7 +21,6 @@ import (
 	"github.com/datapointchris/gobrowserlogin/postgresstore"
 	"github.com/jackc/pgx/v5/pgconn"
 	_ "github.com/jackc/pgx/v5/stdlib"
-	"github.com/pressly/goose/v3"
 	"github.com/stretchr/testify/require"
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
@@ -81,11 +80,18 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
+// prepare migrates and seeds as `meso-api migrate` does, as the owner.
 func prepare(ownerURL, appURL string) error {
-	if err := runMigrations(ownerURL); err != nil {
+	ctx := context.Background()
+	owner, err := database.NewPool(ctx, ownerURL)
+	if err != nil {
+		return err
+	}
+	defer owner.Close()
+	if _, _, err := database.Migrate(ctx, owner, "../migrations"); err != nil {
 		return fmt.Errorf("migrating test database: %w", err)
 	}
-	if err := seedLookups(ownerURL); err != nil {
+	if _, err := lookups.Seed(ctx, owner); err != nil {
 		return fmt.Errorf("seeding lookups: %w", err)
 	}
 	if err := checkBrowserSessionTables(appURL); err != nil {
@@ -95,13 +101,20 @@ func prepare(ownerURL, appURL string) error {
 }
 
 // startPostgresContainer starts Postgres as its superuser, which runs the dev
-// stack's role script, and returns the owner's and meso_app's logins.
+// stack's role script and the converge it includes, and returns the owner's and
+// meso_app's logins.
 func startPostgresContainer(ctx context.Context) (container *postgres.PostgresContainer, ownerURL, appURL string, err error) {
+	initDir := filepath.Join("..", "..", "postgres-init")
 	container, err = postgres.Run(ctx, "postgres:16-alpine",
 		postgres.WithDatabase("meso_test"),
 		postgres.WithUsername("postgres"),
 		postgres.WithPassword("postgres"),
-		postgres.WithInitScripts(filepath.Join("..", "..", "postgres-init", "owner-and-app-roles.sql")),
+		postgres.WithInitScripts(filepath.Join(initDir, "owner-and-app-roles.sql")),
+		testcontainers.WithFiles(testcontainers.ContainerFile{
+			HostFilePath:      filepath.Join(initDir, "cluster", "converge-owner-and-app-role.sql"),
+			ContainerFilePath: "/docker-entrypoint-initdb.d/cluster/converge-owner-and-app-role.sql",
+			FileMode:          0o644,
+		}),
 		testcontainers.WithWaitStrategy(
 			wait.ForLog("database system is ready to accept connections").
 				WithOccurrence(2).
@@ -127,24 +140,6 @@ func startPostgresContainer(ctx context.Context) (container *postgres.PostgresCo
 	return container, ownerURL, login.String(), nil
 }
 
-// runMigrations applies all goose migrations. goose needs a database/sql handle
-// (its contract), separate from the pgxpool the app uses.
-func runMigrations(databaseURL string) error {
-	db, err := sql.Open("pgx", databaseURL)
-	if err != nil {
-		return fmt.Errorf("opening migration handle: %w", err)
-	}
-	defer func() { _ = db.Close() }()
-
-	if err := goose.SetDialect("postgres"); err != nil {
-		return fmt.Errorf("setting goose dialect: %w", err)
-	}
-	if err := goose.Up(db, "../migrations"); err != nil {
-		return fmt.Errorf("running migrations: %w", err)
-	}
-	return nil
-}
-
 // checkBrowserSessionTables opens the browser session store as the server does.
 // The browser session migration copies postgresstore.Schema, and New refuses
 // tables it no longer matches.
@@ -155,23 +150,6 @@ func checkBrowserSessionTables(databaseURL string) error {
 	}
 	defer func() { _ = db.Close() }()
 	_, err = postgresstore.New(context.Background(), db)
-	return err
-}
-
-// seedLookups writes the lookup rows cmd/seed writes to a deployment. They are
-// upserts, so re-running against a provided TEST_DATABASE_URL is safe.
-func seedLookups(databaseURL string) error {
-	ctx := context.Background()
-	pool, err := database.NewPool(ctx, databaseURL)
-	if err != nil {
-		return err
-	}
-	defer pool.Close()
-
-	if _, err := lookups.SeedVocabularies(ctx, pool); err != nil {
-		return err
-	}
-	_, err = lookups.SeedMuscles(ctx, pool)
 	return err
 }
 

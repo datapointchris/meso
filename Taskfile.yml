@@ -96,9 +96,10 @@ tasks:
       - gofumpt -w .
 
   api:dev:
-    desc: Run the API from source in the foreground, against the dev database
+    desc: Migrate the dev database and write its lookup rows, then run the API from source in the foreground against it
     dir: api
     cmds:
+      - go run . migrate
       - MESO_ENV=development go run .
 
   # The CI step runs the same script, because a runner installs no task.

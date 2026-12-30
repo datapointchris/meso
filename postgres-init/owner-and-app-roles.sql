@@ -4,17 +4,15 @@
 --
 -- meso owns the database and runs the migrations. meso_app is what the server
 -- logs in as: DML on every table meso creates, now or later, and no DDL.
+--
+-- cluster/converge-owner-and-app-role.sql gives each role what it holds in
+-- production. It is a byte copy of the role converge that the cluster's Postgres
+-- and the compose host each run, taken at commit b02b8dcb of the repository that
+-- declares the cluster. So a test runs with production's grants. The image runs
+-- no file in a directory below its own, so it runs that copy only from here.
 CREATE ROLE meso LOGIN PASSWORD 'meso';
 CREATE ROLE meso_app LOGIN PASSWORD 'meso_app';
 
--- Owning the database gives meso the public schema too, through pg_database_owner.
-DO $$
-BEGIN
-  EXECUTE format('ALTER DATABASE %I OWNER TO meso', current_database());
-  EXECUTE format('GRANT CONNECT ON DATABASE %I TO meso_app', current_database());
-END
-$$;
-
-GRANT USAGE ON SCHEMA public TO meso_app;
-ALTER DEFAULT PRIVILEGES FOR ROLE meso GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO meso_app;
-ALTER DEFAULT PRIVILEGES FOR ROLE meso GRANT USAGE ON SEQUENCES TO meso_app;
+\set owner meso
+\set app meso_app
+\ir cluster/converge-owner-and-app-role.sql

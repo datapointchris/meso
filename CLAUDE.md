@@ -11,7 +11,7 @@ auth, deployed by pulling images from a registry.
 
 | Subsystem | Path   | Shape                                                                                                                  |
 | --------- | ------ | ---------------------------------------------------------------------------------------------------------------------- |
-| API       | `api/` | Go 1.26, `net/http` ServeMux, `pgx/v5`, goose migrations at startup, `slog` JSON, OTLP traces where an endpoint is set |
+| API       | `api/` | Go 1.26, `net/http` ServeMux, `pgx/v5`, goose by `meso-api migrate`, `slog` JSON, OTLP traces where an endpoint is set |
 | CLI       | `cli/` | Go/cobra thin REST client over the API — the agent + power-user surface                                                |
 | Web       | `web/` | Vue 3 + TypeScript + Vite SPA, logged in and kept in session by the API                                                |
 
@@ -23,7 +23,10 @@ The CLI's natural sibling is the API (shared REST contract), not the Vue fronten
 A resource flows through `models/` (wire structs + Create/Update/Filter shapes) →
 `repository/` (all pgx SQL) → `handlers/` (HTTP, maps repo errors to status codes) →
 routes in `handlers/router.go`. `migrations/` holds goose DDL only; the
-lookup rows live in `lookups/`, and `cmd/seed` writes them. Handler tests are
+lookup rows live in `lookups/`. `meso-api migrate` applies the migrations and then
+writes the lookup rows, as the owner, and `cmd/seed` writes the rows alone. The
+server refuses a schema behind its migrations, so every deployment runs
+`migrate` before the server. Handler tests are
 testcontainers-backed (`handlers/main_test.go`) and write the same rows. The first
 test that asks for a pool starts the Postgres, so a test that reads none starts none.
 
@@ -108,10 +111,10 @@ flag; without it the root tsconfig is solution-style and nothing is checked.
 ## Local development
 
 ```bash
-docker compose -f docker-compose.dev.yml up --build                               # Postgres + API + Caddy SPA
-docker compose -f docker-compose.dev.yml run --rm --entrypoint ./meso-seed api    # seed once
-cd api && PUBLIC_URL=http://localhost:8088 go run .   # migrates as meso, serves as meso_app on :8088
-cd web && npm run dev                                                             # Vite :3001, proxies /api → :8088
+docker compose -f docker-compose.dev.yml up --build                    # Postgres + API + Caddy SPA; the API migrates and seeds first
+cd api && go run . migrate                                             # migrates and seeds as meso
+cd api && PUBLIC_URL=http://localhost:8088 MESO_ENV=development go run .   # serves as meso_app on :8088
+cd web && npm run dev                                                  # Vite :3001, proxies /api → :8088
 ```
 
 Ports: API **8088**, Postgres **5459**, Vite **3001**, Caddy web **8080**.
