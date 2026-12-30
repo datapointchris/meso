@@ -59,10 +59,10 @@ func NewRootCommand() *cobra.Command {
 			"App commands: auth, config, update and completion set up this CLI, and\n" +
 			"`meso admin` administers the app itself. Every list and show takes --json.\n" +
 			"Authenticate once with `meso auth login`.",
-		Example: "  meso workouts list                    the workouts a session can start from\n" +
-			"  meso sessions log --from-workout 1    start a session from workout 1\n" +
-			"  meso sessions set add 018f... 42      log a set like the last one\n" +
-			"  meso review --since 12w               the last twelve weeks in one read",
+		Example: "  meso workouts list                                           # the workouts a session can start from\n" +
+			"  meso sessions log --from-workout 1                           # start a session from workout 1\n" +
+			"  meso sessions set add 018f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38 42  # log a set like the last one\n" +
+			"  meso review --since 12w                                      # the last twelve weeks in one read",
 		Version:       version,
 		SilenceUsage:  true, // usage is shown deliberately, not on every runtime error
 		SilenceErrors: true, // Execute prints errors itself, to stderr

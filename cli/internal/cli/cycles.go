@@ -21,9 +21,9 @@ func newCyclesCommand() *cobra.Command {
 			"race date, a working weight, restored range of motion. List and filter, inspect\n" +
 			"the sequence, create/edit/delete cycles, and manage their workout list (add,\n" +
 			"edit/swap, reorder, remove).",
-		Example: "  meso cycles list --status active                            the cycles in progress\n" +
-			"  meso cycles show \"winter strength\"                          one cycle's workout sequence\n" +
-			"  meso cycles create \"Return to 5k\" --goal \"12-week run return\"  plan a new block",
+		Example: "  meso cycles list --status active                               # the cycles in progress\n" +
+			"  meso cycles show \"winter strength\"                             # one cycle's workout sequence\n" +
+			"  meso cycles create \"Return to 5k\" --goal \"12-week run return\"  # plan a new block",
 	})
 	withNotFoundHints(cmd, hintCycles)
 	cmd.AddCommand(
@@ -52,10 +52,11 @@ func cycleFilterFlags(cmd *cobra.Command) func() api.CycleFilter {
 func newCyclesListCommand() *cobra.Command {
 	var asJSON bool
 	cmd := &cobra.Command{
-		Use:     "list [flags]",
-		Short:   "List cycles, optionally filtered",
-		Example: "  meso cycles list\n  meso cycles list --status active --json",
-		Args:    cobra.NoArgs,
+		Use:   "list [flags]",
+		Short: "List cycles, optionally filtered",
+		Example: "  meso cycles list                        # every cycle, whatever its status\n" +
+			"  meso cycles list --status active --json  # the cycles in progress, for a script",
+		Args: cobra.NoArgs,
 	}
 	readFilter := cycleFilterFlags(cmd)
 	cmd.Flags().BoolVar(&asJSON, "json", false, "Output cycles as JSON to stdout")
@@ -102,8 +103,10 @@ func newCyclesShowCommand() *cobra.Command {
 			"is accepted where a command reads and never where it writes, because a\n" +
 			"name that narrows to the wrong cycle costs a wrong screen on a read and a\n" +
 			"wrong row on a write.",
-		Example: "  meso cycles show 1\n  meso cycles show \"winter strength\"\n  meso cycles show 1 --json",
-		Args:    cobra.ExactArgs(1),
+		Example: "  meso cycles show 1                  # one cycle by its id\n" +
+			"  meso cycles show \"winter strength\"  # the same, by its name\n" +
+			"  meso cycles show 1 --json           # the cycle and its entries, for a script",
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := newAPIClient(cmd.Context())
 			if err != nil {
@@ -153,10 +156,11 @@ func newCyclesCreateCommand() *cobra.Command {
 	var c cycleWriteFlags
 	var asJSON bool
 	cmd := &cobra.Command{
-		Use:     "create <name> [flags]",
-		Short:   "Create a cycle (add workouts with `cycles workouts add`)",
-		Example: "  meso cycles create \"Return to 5k\" --goal \"12-week run return\" --status active --target-date 2026-10-24",
-		Args:    cobra.ExactArgs(1),
+		Use:   "create <name> [flags]",
+		Short: "Create a cycle (add workouts with `cycles workouts add`)",
+		Example: "  meso cycles create \"Return to 5k\" --goal \"12-week run return\" --status active --target-date 2026-10-24\n" +
+			"      # start a block now, with the date it should be done by",
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			in := api.CycleCreate{Name: args[0], GoalSummary: c.goal, Notes: c.notes, Status: c.status}
 			f := cmd.Flags()
@@ -196,8 +200,9 @@ func newCyclesUpdateCommand() *cobra.Command {
 		Use:        "edit <id> [flags]",
 		SuggestFor: []string{"update"},
 		Short:      "Change a cycle's fields (only the flags you pass change)",
-		Example:    "  meso cycles edit 3 --status active\n  meso cycles edit 3 --start-date \"\"   # clear the start date",
-		Args:       cobra.ExactArgs(1),
+		Example: "  meso cycles edit 3 --status active   # mark the cycle in progress\n" +
+			"  meso cycles edit 3 --start-date \"\"   # clear the start date",
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id, err := api.ParseCycleID(args[0])
 			if err != nil {
@@ -205,7 +210,7 @@ func newCyclesUpdateCommand() *cobra.Command {
 			}
 			patch := buildCyclePatch(cmd, &c)
 			if len(patch) == 0 {
-				return goclikit.UsageError(fmt.Errorf("nothing to change — pass at least one field flag"))
+				return errNothingToChange(cmd)
 			}
 
 			client, err := newAPIClient(cmd.Context())
@@ -256,7 +261,7 @@ func newCyclesDeleteCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "delete <id>",
 		Short:   "Delete a cycle",
-		Example: "  meso cycles delete 12 --yes",
+		Example: "  meso cycles delete 12 --yes  # delete it with no prompt",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id, err := api.ParseCycleID(args[0])
@@ -293,7 +298,7 @@ func newCyclesDeleteCommand() *cobra.Command {
 }
 
 // newCycleWorkoutsCommand groups the sequence sub-commands: add / edit / reorder /
-// rm operate on a cycle's ordered workout list.
+// remove operate on a cycle's ordered workout list.
 func newCycleWorkoutsCommand() *cobra.Command {
 	cmd := goclikit.AsNamespace(&cobra.Command{
 		Use:   "workouts",
@@ -301,9 +306,9 @@ func newCycleWorkoutsCommand() *cobra.Command {
 		Long: "Add a workout to a cycle, edit or swap an entry's prescription (week/phase/\n" +
 			"frequency/intensity/conditions), reorder the sequence, or remove an entry.\n" +
 			"Entry ids come from `cycles show`.",
-		Example: "  meso cycles workouts add 1 7 --week 1 --phase base  add workout 7 to cycle 1's first week\n" +
-			"  meso cycles workouts reorder 1 4 2 3                put cycle 1's entries in this order\n" +
-			"  meso cycles workouts rm 1 4                         drop entry 4 from cycle 1",
+		Example: "  meso cycles workouts add 1 7 --week 1 --phase base  # add workout 7 to cycle 1's first week\n" +
+			"  meso cycles workouts reorder 1 4 2 3                # put cycle 1's entries in this order\n" +
+			"  meso cycles workouts remove 1 4                     # drop entry 4 from cycle 1",
 	})
 	withNotFoundHints(cmd, hintCycleEntries, hintCycles)
 	cmd.AddCommand(
@@ -342,10 +347,11 @@ func newCycleWorkoutsAddCommand() *cobra.Command {
 	var p periodizationFlags
 	var asJSON bool
 	cmd := &cobra.Command{
-		Use:     "add <cycle-id> <workout-id> [flags]",
-		Short:   "Append a workout to a cycle with its periodization",
-		Example: "  meso cycles workouts add 1 7 --week 1 --phase base --frequency \"3×/week\" --intensity \"easy / Zone 2\"",
-		Args:    cobra.ExactArgs(2),
+		Use:   "add <cycle-id> <workout-id> [flags]",
+		Short: "Append a workout to a cycle with its periodization",
+		Example: "  meso cycles workouts add 1 7 --week 1 --phase base --frequency \"3×/week\" --intensity \"easy / Zone 2\"\n" +
+			"      # schedule workout 7 into cycle 1's first week, three times a week",
+		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cycleID, err := api.ParseCycleID(args[0])
 			if err != nil {
@@ -396,8 +402,9 @@ func newCycleWorkoutsUpdateCommand() *cobra.Command {
 		Use:        "edit <cycle-id> <entry-id> [flags]",
 		SuggestFor: []string{"update"},
 		Short:      "Edit or swap one entry (only the flags you pass change)",
-		Example:    "  meso cycles workouts edit 1 4 --phase taper\n  meso cycles workouts edit 1 4 --workout 9   # swap, prescription carries over",
-		Args:       cobra.ExactArgs(2),
+		Example: "  meso cycles workouts edit 1 4 --phase taper   # move entry 4 into the taper\n" +
+			"  meso cycles workouts edit 1 4 --workout 9     # swap, prescription carries over",
+		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cycleID, err := api.ParseCycleID(args[0])
 			if err != nil {
@@ -409,7 +416,7 @@ func newCycleWorkoutsUpdateCommand() *cobra.Command {
 			}
 			patch := buildPeriodizationPatch(cmd, &p)
 			if len(patch) == 0 {
-				return goclikit.UsageError(fmt.Errorf("nothing to change — pass at least one field flag"))
+				return errNothingToChange(cmd)
 			}
 
 			client, err := newAPIClient(cmd.Context())
@@ -457,7 +464,7 @@ func newCycleWorkoutsReorderCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "reorder <cycle-id> <entry-id>...",
 		Short:   "Set the workout order (list every entry id in the desired order)",
-		Example: "  meso cycles workouts reorder 1 4 2 3",
+		Example: "  meso cycles workouts reorder 1 4 2 3  # entries 4, 2 and 3 of cycle 1, in that order",
 		Args:    cobra.MinimumNArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cycleID, err := api.ParseCycleID(args[0])
@@ -491,9 +498,9 @@ func newCycleWorkoutsReorderCommand() *cobra.Command {
 func newCycleWorkoutsRemoveCommand() *cobra.Command {
 	var asJSON bool
 	cmd := &cobra.Command{
-		Use:     "rm <cycle-id> <entry-id>",
+		Use:     "remove <cycle-id> <entry-id>",
 		Short:   "Remove one entry from a cycle",
-		Example: "  meso cycles workouts rm 1 4",
+		Example: "  meso cycles workouts remove 1 4  # drop entry 4 from cycle 1",
 		Args:    cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cycleID, err := api.ParseCycleID(args[0])
@@ -531,7 +538,8 @@ func echoCycle(out io.Writer, c api.Cycle, asJSON bool, verb string) error {
 func printCyclesTable(out io.Writer, cycles []api.Cycle) {
 	out = terminalWriter{out}
 	if len(cycles) == 0 {
-		_, _ = fmt.Fprintln(out, "No cycles match.")
+		_, _ = fmt.Fprintln(out, "No cycles match. `meso cycles list` lists every one, and\n"+
+			"`meso cycles create <name>` adds one.")
 		return
 	}
 	tw := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)

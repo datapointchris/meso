@@ -24,10 +24,10 @@ func newAdminFeedbackCommand() *cobra.Command {
 			"is, and the response is the same either way.\n\n" +
 			"Capturing feedback needs only a login. Reading, editing and deleting it need\n" +
 			"membership in the admin group.",
-		Example: "  meso admin feedback list               feedback still to work through\n" +
-			"  meso admin feedback show 019f...       one item in full\n" +
-			"  meso admin feedback done 019f...       mark it handled\n" +
-			"  meso admin feedback list --all --json  everything, for another tool to read",
+		Example: "  meso admin feedback list                                              # feedback still to work through\n" +
+			"  meso admin feedback show 019f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38      # one item in full\n" +
+			"  meso admin feedback complete 019f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38  # mark it handled\n" +
+			"  meso admin feedback list --status all --json                          # everything, for another tool to read",
 	})
 	withNotFoundHints(cmd, hintFeedback)
 	cmd.AddCommand(
@@ -35,69 +35,45 @@ func newAdminFeedbackCommand() *cobra.Command {
 		newFeedbackShowCommand(),
 		newFeedbackAddCommand(),
 		newFeedbackEditCommand(),
-		newFeedbackDoneCommand(),
+		newFeedbackCompleteCommand(),
 		newFeedbackDeleteCommand(),
 	)
 	return cmd
 }
 
-// feedbackFilters is the four ways `list` can be scoped, resolved into the one status
-// the API takes.
-type feedbackFilters struct {
-	status                     string
-	statusSet, open, done, all bool
-}
-
-// resolve collapses the flags to a status, where the empty string means every status.
-// Reaching that empty string takes an explicit --all: this is a triage queue, and a
-// default that includes closed feedback buries the items still waiting on a response
-// behind every one already dealt with.
-func (f feedbackFilters) resolve() (string, error) {
-	chosen := 0
-	for _, set := range []bool{f.statusSet, f.open, f.done, f.all} {
-		if set {
-			chosen++
-		}
-	}
-	if chosen > 1 {
-		return "", goclikit.UsageError(fmt.Errorf("--status, --open, --done and --all are mutually exclusive"))
-	}
-	switch {
-	case f.all:
+// feedbackStatusFilter maps a --status value onto the status the API filters
+// by, where the empty string means every status. Reaching that empty string
+// takes an explicit `all`: this is a triage queue, and a default that includes
+// closed feedback buries the items still waiting on a response behind every
+// one already dealt with.
+func feedbackStatusFilter(status string) (string, error) {
+	switch status {
+	case "open", "done":
+		return status, nil
+	case "all":
 		return "", nil
-	case f.done:
-		return "done", nil
-	case f.open:
-		return "open", nil
 	}
-	return f.status, nil
+	return "", goclikit.UsageError(fmt.Errorf("unknown --status %q: pass open, done or all", status))
 }
 
 func newFeedbackListCommand() *cobra.Command {
 	var (
-		status, search  string
-		open, done, all bool
-		asJSON          bool
+		status, search string
+		asJSON         bool
 	)
 	cmd := &cobra.Command{
 		Use:   "list [flags]",
 		Short: "List open feedback, newest first",
 		Long: "List feedback. This is a triage queue, so it shows open feedback by default —\n" +
 			"closed items would otherwise pile up in front of the ones still needing a\n" +
-			"response. --all drops the filter; --done and --open are shorthands for the\n" +
-			"matching --status. --json emits the full rows for a tool or an agent to act on.",
-		Example: "  meso admin feedback list\n" +
-			"  meso admin feedback list --all\n" +
-			"  meso admin feedback list --search timer --json",
+			"response. --status all lists every item, and --status done the closed ones.\n" +
+			"--json emits the full rows for a tool or an agent to act on.",
+		Example: "  meso admin feedback list                         # feedback still to work through\n" +
+			"  meso admin feedback list --status all            # closed feedback too\n" +
+			"  meso admin feedback list --search timer --json  # open items about the timer, for a script",
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			wanted, err := feedbackFilters{
-				status:    status,
-				statusSet: cmd.Flags().Changed("status"),
-				open:      open,
-				done:      done,
-				all:       all,
-			}.resolve()
+			wanted, err := feedbackStatusFilter(status)
 			if err != nil {
 				return err
 			}
@@ -110,18 +86,21 @@ func newFeedbackListCommand() *cobra.Command {
 				return handleAPIError(err)
 			}
 			if asJSON {
-				return encodeJSON(cmd.OutOrStdout(), items)
+				err = encodeJSON(cmd.OutOrStdout(), items)
+			} else {
+				printFeedbackTable(cmd.OutOrStdout(), items)
 			}
-			printFeedbackTable(cmd.OutOrStdout(), items)
-			return nil
+			// The default hides closed feedback, so a person reading a short
+			// list learns where the rest went. stderr keeps it out of --json.
+			if !cmd.Flags().Changed("status") {
+				_, _ = fmt.Fprintln(cmd.ErrOrStderr(), "\nClosed feedback is hidden: meso admin feedback list --status all")
+			}
+			return err
 		},
 	}
 	f := cmd.Flags()
-	f.StringVar(&status, "status", "open", "Only feedback with this status (open | done)")
+	f.StringVar(&status, "status", "open", "Only feedback with this status (open | done | all)")
 	f.StringVar(&search, "search", "", "Only feedback whose body matches this text")
-	f.BoolVar(&open, "open", false, "Only open feedback (shorthand for --status open)")
-	f.BoolVar(&done, "done", false, "Only closed feedback (shorthand for --status done)")
-	f.BoolVar(&all, "all", false, "Every piece of feedback, open and closed")
 	f.BoolVar(&asJSON, "json", false, "Output feedback as JSON to stdout")
 	return cmd
 }
@@ -129,10 +108,11 @@ func newFeedbackListCommand() *cobra.Command {
 func newFeedbackShowCommand() *cobra.Command {
 	var asJSON bool
 	cmd := &cobra.Command{
-		Use:     "show <id>",
-		Short:   "Show one piece of feedback in full",
-		Example: "  meso admin feedback show 019f... --json",
-		Args:    cobra.ExactArgs(1),
+		Use:   "show <id>",
+		Short: "Show one piece of feedback in full",
+		Example: "  meso admin feedback show 019f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38         # one item in full, with where it was raised\n" +
+			"  meso admin feedback show 019f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38 --json  # the same, for a script",
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := newAPIClient(cmd.Context())
 			if err != nil {
@@ -165,7 +145,9 @@ func newFeedbackAddCommand() *cobra.Command {
 			"button makes. Useful when the thought arrives while you're already in a shell,\n" +
 			"or for filing something on your behalf from a conversation.",
 		Example: "  meso admin feedback add \"Session timer keeps resetting when the screen sleeps\"\n" +
-			"  meso admin feedback add \"Cycle detail should show the week number\" --context /cycles/3",
+			"      # capture a papercut from the terminal\n" +
+			"  meso admin feedback add \"Cycle detail should show the week number\" --context /cycles/3\n" +
+			"      # the same, about one screen of the app",
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := newAPIClient(cmd.Context())
@@ -193,10 +175,11 @@ func newFeedbackEditCommand() *cobra.Command {
 		asJSON                bool
 	)
 	cmd := &cobra.Command{
-		Use:     "edit <id> [flags]",
-		Short:   "Edit feedback (only the flags you pass change)",
-		Example: "  meso admin feedback edit 019f... --body \"clearer restatement\"\n  meso admin feedback edit 019f... --status done",
-		Args:    cobra.ExactArgs(1),
+		Use:   "edit <id> [flags]",
+		Short: "Edit feedback (only the flags you pass change)",
+		Example: "  meso admin feedback edit 019f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38 --body \"clearer restatement\"  # reword it\n" +
+			"  meso admin feedback edit 019f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38 --status open                 # reopen a closed item",
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			f := cmd.Flags()
 			patch := map[string]any{}
@@ -210,7 +193,7 @@ func newFeedbackEditCommand() *cobra.Command {
 				patch["status"] = status
 			}
 			if len(patch) == 0 {
-				return goclikit.UsageError(fmt.Errorf("nothing to change — pass at least one field flag"))
+				return errNothingToChange(cmd)
 			}
 			client, err := newAPIClient(cmd.Context())
 			if err != nil {
@@ -231,13 +214,15 @@ func newFeedbackEditCommand() *cobra.Command {
 	return cmd
 }
 
-func newFeedbackDoneCommand() *cobra.Command {
+func newFeedbackCompleteCommand() *cobra.Command {
 	var asJSON bool
 	cmd := &cobra.Command{
-		Use:     "done <id>",
-		Short:   "Close a piece of feedback",
-		Long:    "Mark feedback done. Sugar over `edit --status done`, since closing is the verb\n you reach for constantly and editing is the one you rarely do.",
-		Example: "  meso admin feedback done 019f...",
+		Use:   "complete <id>",
+		Short: "Close a piece of feedback",
+		Long: "Close a piece of feedback for good by setting its status to done. Sugar over\n" +
+			"`edit --status done`, since closing is the verb you reach for constantly and\n" +
+			"editing is the one you rarely do.",
+		Example: "  meso admin feedback complete 019f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38  # close an item once it is handled",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := newAPIClient(cmd.Context())
@@ -260,7 +245,7 @@ func newFeedbackDeleteCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "delete <id>",
 		Short:   "Delete a piece of feedback",
-		Example: "  meso admin feedback delete 019f... --yes",
+		Example: "  meso admin feedback delete 019f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38 --yes  # delete it with no prompt",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := newAPIClient(cmd.Context())
@@ -303,7 +288,8 @@ func echoFeedback(out io.Writer, f api.Feedback, asJSON bool, verb string) error
 func printFeedbackTable(out io.Writer, items []api.Feedback) {
 	out = terminalWriter{out}
 	if len(items) == 0 {
-		_, _ = fmt.Fprintln(out, "No feedback matches.")
+		_, _ = fmt.Fprintln(out, "No feedback matches. `meso admin feedback list --status all` lists closed\n"+
+			"feedback too, and `meso admin feedback add \"<body>\"` captures one.")
 		return
 	}
 	tw := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)

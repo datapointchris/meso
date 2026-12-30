@@ -31,8 +31,8 @@ func newAdminCommand() *cobra.Command {
 			"update set up this CLI; these operate the application. The server refuses\n" +
 			"administration to anyone outside the admin group. A command open to every\n" +
 			"user says so in its own help.",
-		Example: "  meso admin feedback list          feedback still to work through\n" +
-			"  meso admin feedback done 019f...  mark one item handled",
+		Example: "  meso admin feedback list                                              # feedback still to work through\n" +
+			"  meso admin feedback complete 019f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38  # mark one item handled",
 	})
 	cmd.AddCommand(newAdminFeedbackCommand())
 	return cmd

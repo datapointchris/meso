@@ -131,8 +131,8 @@ func TestAnEntryPointsAtItsParentsShow(t *testing.T) {
 		want string
 	}{
 		// An entry id exists only inside its parent and is listed nowhere else.
-		{[]string{"workouts", "movements", "rm"}, hintWorkoutEntries},
-		{[]string{"cycles", "workouts", "rm"}, hintCycleEntries},
+		{[]string{"workouts", "movements", "remove"}, hintWorkoutEntries},
+		{[]string{"cycles", "workouts", "remove"}, hintCycleEntries},
 	} {
 		command := findLeaf(t, root, tc.path)
 		if got := hintsFor(command); !strings.Contains(got, tc.want) {

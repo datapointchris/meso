@@ -27,9 +27,9 @@ func newMovementsCommand() *cobra.Command {
 		Long: "The unified library of exercises, stretches, and yoga poses. List and\n" +
 			"filter, inspect a movement's how-to/cues/faults and muscles, and create,\n" +
 			"edit, or delete entries.",
-		Example: "  meso movements list --kind stretch                  every stretch in the library\n" +
-			"  meso movements show \"front squat\"                   how-to, cues, faults and muscles\n" +
-			"  meso movements create \"Front Squat\" --kind exercise  add one to the library",
+		Example: "  meso movements list --kind stretch                   # every stretch in the library\n" +
+			"  meso movements show \"front squat\"                    # how-to, cues, faults and muscles\n" +
+			"  meso movements create \"Front Squat\" --kind exercise  # add one to the library",
 	})
 	// show goes through resolveIDOrName, which answers a miss with computed
 	// candidates and never reaches the classifier. These reach the other verbs.
@@ -53,10 +53,11 @@ func newMovementsCommand() *cobra.Command {
 func newMovementsMusclesCommand() *cobra.Command {
 	var asJSON bool
 	cmd := &cobra.Command{
-		Use:     "muscles",
-		Short:   "List the muscle vocabulary --muscle accepts",
-		Example: "  meso movements muscles\n  meso movements muscles --json",
-		Args:    cobra.NoArgs,
+		Use:   "muscles",
+		Short: "List the muscle vocabulary --muscle accepts",
+		Example: "  meso movements muscles         # the names --muscle accepts\n" +
+			"  meso movements muscles --json  # the same, for a script",
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			client, err := newAPIClient(cmd.Context())
 			if err != nil {
@@ -91,7 +92,7 @@ func printMusclesTable(out io.Writer, muscles []api.Muscle) {
 	_ = w.Flush()
 }
 
-// newMovementsRelatedCommand groups the relationship sub-commands: add / rm a
+// newMovementsRelatedCommand groups the relationship sub-commands: add / remove a
 // directional relationship (alternate, antagonist, ...) between two movements.
 func newMovementsRelatedCommand() *cobra.Command {
 	cmd := goclikit.AsNamespace(&cobra.Command{
@@ -99,8 +100,8 @@ func newMovementsRelatedCommand() *cobra.Command {
 		Short: "Manage a movement's relationships (alternates, antagonists, ...)",
 		Long: "Relate one movement to another so the swap-alternate flow can offer it.\n" +
 			"Kinds: alternate | antagonist | progression | regression | see_also.",
-		Example: "  meso movements related add 3 8 --kind alternate  offer movement 8 as a swap for 3\n" +
-			"  meso movements related rm 3 8 --kind alternate   stop offering it",
+		Example: "  meso movements related add 3 8 --kind alternate     # offer movement 8 as a swap for 3\n" +
+			"  meso movements related remove 3 8 --kind alternate  # stop offering it",
 	})
 	cmd.AddCommand(newMovementsRelatedAddCommand(), newMovementsRelatedRemoveCommand())
 	return cmd
@@ -112,7 +113,7 @@ func newMovementsRelatedAddCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "add <movement-id> <related-id> --kind <kind>",
 		Short:   "Relate a movement to another",
-		Example: "  meso movements related add 3 8 --kind alternate",
+		Example: "  meso movements related add 3 8 --kind alternate  # offer movement 8 as a swap for 3",
 		Args:    cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id, err := api.ParseID(args[0])
@@ -153,10 +154,11 @@ func newMovementsRelatedRemoveCommand() *cobra.Command {
 	var kind string
 	var asJSON bool
 	cmd := &cobra.Command{
-		Use:     "rm <movement-id> <related-id> [--kind <kind>]",
-		Short:   "Remove a relationship (omit --kind to remove every kind between the pair)",
-		Example: "  meso movements related rm 3 8 --kind alternate\n  meso movements related rm 3 8",
-		Args:    cobra.ExactArgs(2),
+		Use:   "remove <movement-id> <related-id> [--kind <kind>]",
+		Short: "Remove a relationship (omit --kind to remove every kind between the pair)",
+		Example: "  meso movements related remove 3 8 --kind alternate  # stop offering 8 as a swap for 3\n" +
+			"  meso movements related remove 3 8                   # unrelate the pair entirely",
+		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id, err := api.ParseID(args[0])
 			if err != nil {
@@ -221,9 +223,10 @@ func newMovementsListCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "list [flags]",
 		Short: "List movements, optionally filtered",
-		Example: "  meso movements list\n  meso movements list --kind stretch\n" +
-			"  meso movements list --load-mode bodyweight\n" +
-			"  meso movements list --region posterior --favorite --json",
+		Example: "  meso movements list                                       # the whole library\n" +
+			"  meso movements list --kind stretch                        # only the stretches\n" +
+			"  meso movements list --load-mode bodyweight                # what needs no equipment load\n" +
+			"  meso movements list --region posterior --favorite --json  # favorites for the back of the body, for a script",
 		Args: cobra.NoArgs,
 	}
 	readFilter := movementFilterFlags(cmd)
@@ -272,8 +275,10 @@ func newMovementsShowCommand() *cobra.Command {
 			"a command reads and never where it writes, because a name that narrows to\n" +
 			"the wrong movement costs a wrong screen on a read and a wrong row on a\n" +
 			"write.",
-		Example: "  meso movements show 1\n  meso movements show \"front squat\"\n  meso movements show squat --json",
-		Args:    cobra.ExactArgs(1),
+		Example: "  meso movements show 1                # one movement by its id\n" +
+			"  meso movements show \"front squat\"    # the same, by its name\n" +
+			"  meso movements show squat --json     # a partial name, for a script",
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := newAPIClient(cmd.Context())
 			if err != nil {
@@ -344,10 +349,11 @@ func newMovementsCreateCommand() *cobra.Command {
 	var w movementWriteFlags
 	var asJSON bool
 	cmd := &cobra.Command{
-		Use:     "create <name> --kind <kind> [flags]",
-		Short:   "Create a movement",
-		Example: "  meso movements create \"Front Squat\" --kind exercise --tag legs --muscle quads:primary --muscle glutes:secondary",
-		Args:    cobra.ExactArgs(1),
+		Use:   "create <name> --kind <kind> [flags]",
+		Short: "Create a movement",
+		Example: "  meso movements create \"Front Squat\" --kind exercise --tag legs --muscle quads:primary --muscle glutes:secondary\n" +
+			"      # add a lift to the library, with the muscles it works",
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if w.kind == "" {
 				return goclikit.UsageError(fmt.Errorf("--kind is required"))
@@ -415,9 +421,9 @@ func newMovementsUpdateCommand() *cobra.Command {
 		Use:        "edit <id> [flags]",
 		SuggestFor: []string{"update"},
 		Short:      "Change a movement's fields (only the flags you pass change)",
-		Example: "  meso movements edit 3 --favorite\n" +
-			"  meso movements edit 3 --tag mobility --muscle glutes:primary\n" +
-			"  meso movements edit 37 --name \"Straight-Arm Pulldown\"",
+		Example: "  meso movements edit 3 --favorite                              # star it\n" +
+			"  meso movements edit 3 --tag mobility --muscle glutes:primary  # retag it and set its muscles\n" +
+			"  meso movements edit 37 --name \"Straight-Arm Pulldown\"         # rename it",
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id, err := api.ParseID(args[0])
@@ -429,7 +435,7 @@ func newMovementsUpdateCommand() *cobra.Command {
 				return goclikit.UsageError(err)
 			}
 			if len(patch) == 0 {
-				return goclikit.UsageError(fmt.Errorf("nothing to change — pass at least one field flag"))
+				return errNothingToChange(cmd)
 			}
 
 			client, err := newAPIClient(cmd.Context())
@@ -521,10 +527,11 @@ func buildMovementPatch(cmd *cobra.Command, w *movementWriteFlags) (map[string]a
 func newMovementsDeleteCommand() *cobra.Command {
 	var yes bool
 	cmd := &cobra.Command{
-		Use:     "delete <id>",
-		Short:   "Delete a movement",
-		Example: "  meso movements delete 12\n  meso movements delete 12 --yes",
-		Args:    cobra.ExactArgs(1),
+		Use:   "delete <id>",
+		Short: "Delete a movement",
+		Example: "  meso movements delete 12        # asks before deleting\n" +
+			"  meso movements delete 12 --yes  # from a script, with no prompt",
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id, err := api.ParseID(args[0])
 			if err != nil {
@@ -566,8 +573,10 @@ func newMovementsExportCommand() *cobra.Command {
 		Short: "Export the movement library to stdout",
 		Long: "Export the movement library, optionally filtered, in a portable format.\n" +
 			"--format picks the format, and its help lists the formats this build writes.",
-		Example: "  meso movements export > movements.csv\n  meso movements export --kind exercise\n  meso movements export --format csv",
-		Args:    cobra.NoArgs,
+		Example: "  meso movements export > movements.csv  # the whole library into a spreadsheet file\n" +
+			"  meso movements export --kind exercise  # only the exercises\n" +
+			"  meso movements export --format csv     # name the format, for a script that pins it",
+		Args: cobra.NoArgs,
 	}
 	readFilter := movementFilterFlags(cmd)
 	cmd.Flags().StringVar(&format, "format", "csv", "Output format ("+strings.Join(exportFormats, "|")+")")
@@ -623,7 +632,8 @@ func echoMovement(out io.Writer, m api.Movement, asJSON bool, verb string) error
 func printMovementsTable(out io.Writer, movements []api.Movement) {
 	out = terminalWriter{out}
 	if len(movements) == 0 {
-		_, _ = fmt.Fprintln(out, "No movements match.")
+		_, _ = fmt.Fprintln(out, "No movements match. `meso movements list` lists every one, and\n"+
+			"`meso movements create <name> --kind <kind>` adds one.")
 		return
 	}
 	tw := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)

@@ -22,10 +22,10 @@ func newSessionsCommand() *cobra.Command {
 			"set by set, and how it felt. Start one from a workout template (its movements\n" +
 			"copy in as the target) or start it free-form and add movements as they happen —\n" +
 			"then `promote` that one into a reusable workout. `finish` ends it.",
-		Example: "  meso sessions log --from-workout 1  start a session from workout 1\n" +
-			"  meso sessions list --unfinished     the sessions still open\n" +
-			"  meso sessions show 018f...          what was performed, set by set\n" +
-			"  meso sessions finish 018f...        end the session",
+		Example: "  meso sessions log --from-workout 1                           # start a session from workout 1\n" +
+			"  meso sessions list --unfinished                              # the sessions still open\n" +
+			"  meso sessions show 018f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38    # what was performed, set by set\n" +
+			"  meso sessions finish 018f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38  # end the session",
 	})
 	withNotFoundHints(cmd, hintSessions)
 	cmd.AddCommand(
@@ -59,8 +59,10 @@ func newSessionsPromoteCommand() *cobra.Command {
 			"becomes the prescription, in the order performed — as many sets as were done,\n" +
 			"the reps most of them shared, and the load finished on. Only a free-form\n" +
 			"session can be promoted — one started from a workout already has a template.",
-		Example: "  meso sessions promote 018f... --name \"Cable pull day\"\n" +
-			"  meso sessions promote 018f... --name \"Cable pull day\" --theme pull --tag upper",
+		Example: "  meso sessions promote 018f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38 --name \"Cable pull day\"\n" +
+			"      # keep a free-form session as a workout to repeat\n" +
+			"  meso sessions promote 018f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38 --name \"Cable pull day\" --theme pull --tag upper\n" +
+			"      # the same, filed under a theme and a tag",
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if in.Name == "" {
@@ -131,9 +133,9 @@ func newSessionsLogCommand() *cobra.Command {
 			"happens. Without it, an empty free-form session is created: fill it with\n" +
 			"`sessions movement add` as the workout happens, then `sessions promote` to keep\n" +
 			"it as a template.",
-		Example: "  meso sessions log --from-workout 1\n" +
-			"  meso sessions log --from-workout 1 --date 2026-07-24 --felt strong\n" +
-			"  meso sessions log --felt strong   # free-form, add movements as you go",
+		Example: "  meso sessions log --from-workout 1                                  # start today's session from workout 1\n" +
+			"  meso sessions log --from-workout 1 --date 2026-07-24 --felt strong  # log one done on an earlier day\n" +
+			"  meso sessions log --felt strong                                     # free-form, add movements as you go",
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			in := api.SessionCreate{PerformedOn: s.date, OverallNotes: s.notes}
@@ -174,8 +176,10 @@ func newSessionsListCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "list [flags]",
 		Short: "List sessions, newest first, optionally filtered by date or workout",
-		Example: "  meso sessions list\n  meso sessions list --unfinished\n  meso sessions list --since 2w\n" +
-			"  meso sessions list --since 2026-07-01 --until 2026-07-31 --json",
+		Example: "  meso sessions list                                                # every session, newest first\n" +
+			"  meso sessions list --unfinished                                   # the sessions still open\n" +
+			"  meso sessions list --since 2w                                     # the last two weeks\n" +
+			"  meso sessions list --since 2026-07-01 --until 2026-07-31 --json  # one month, for a script",
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			w, err := window.resolve(cmd, time.Now())
@@ -212,10 +216,11 @@ func newSessionsListCommand() *cobra.Command {
 func newSessionsShowCommand() *cobra.Command {
 	var asJSON bool
 	cmd := &cobra.Command{
-		Use:     "show <id>",
-		Short:   "Show a session and its logged movements",
-		Example: "  meso sessions show 018f...  --json",
-		Args:    cobra.ExactArgs(1),
+		Use:   "show <id>",
+		Short: "Show a session and its logged movements",
+		Example: "  meso sessions show 018f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38         # what was performed, set by set\n" +
+			"  meso sessions show 018f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38 --json  # the same, for a script",
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := newAPIClient(cmd.Context())
 			if err != nil {
@@ -248,8 +253,8 @@ func newSessionsUpdateCommand() *cobra.Command {
 		Use:        "edit <id> [flags]",
 		SuggestFor: []string{"update"},
 		Short:      "Edit a session's date, felt, duration or notes (only the flags you pass change)",
-		Example: "  meso sessions edit 018f... --felt tired\n" +
-			"  meso sessions edit 018f... --date 2026-07-24 --duration 52",
+		Example: "  meso sessions edit 018f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38 --felt tired                    # record how it felt\n" +
+			"  meso sessions edit 018f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38 --date 2026-07-24 --duration 52  # fix its date and length",
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			f := cmd.Flags()
@@ -267,7 +272,7 @@ func newSessionsUpdateCommand() *cobra.Command {
 				patch["duration_minutes"] = w.duration
 			}
 			if len(patch) == 0 {
-				return goclikit.UsageError(fmt.Errorf("nothing to change — pass at least one field flag"))
+				return errNothingToChange(cmd)
 			}
 			client, err := newAPIClient(cmd.Context())
 			if err != nil {
@@ -294,7 +299,7 @@ func newSessionsFinishCommand() *cobra.Command {
 			"unless one was already entered, and the session stops being the one offered\n" +
 			"to resume. This says nothing about whether the plan was completed — a session\n" +
 			"finished two movements in is a finished session. Safe to run twice.",
-		Example: "  meso sessions finish 018f...",
+		Example: "  meso sessions finish 018f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38  # end the session and fill in its duration",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := newAPIClient(cmd.Context())
@@ -317,7 +322,7 @@ func newSessionsDeleteCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "delete <id>",
 		Short:   "Delete a session and its logged movements",
-		Example: "  meso sessions delete 018f... --yes",
+		Example: "  meso sessions delete 018f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38 --yes  # delete it with no prompt",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := newAPIClient(cmd.Context())
@@ -350,7 +355,7 @@ func newSessionsDeleteCommand() *cobra.Command {
 }
 
 // newSessionMovementCommand groups the per-entry sub-commands: composing the session
-// (add / rm) and logging against it (done, edit).
+// (add / remove) and logging against it (done, edit).
 func newSessionMovementCommand() *cobra.Command {
 	cmd := goclikit.AsNamespace(&cobra.Command{
 		Use:   "movement",
@@ -359,11 +364,10 @@ func newSessionMovementCommand() *cobra.Command {
 			"adjust this session's target, or swap an entry for an alternate mid-session\n" +
 			"(the target and the logged sets carry over). What was actually performed is\n" +
 			"logged with `sessions set`. Entry ids come from `sessions show`.",
-		Example: "  meso sessions movement add 018f... 37 --target-sets 3 --target-reps 12\n" +
-			"                                                add movement 37 as it gets performed\n" +
-			"  meso sessions movement done 018f... 42        tick entry 42 off\n" +
-			"  meso sessions movement edit 018f... 42 --movement 9\n" +
-			"                                                swap entry 42 for movement 9, sets and all",
+		Example: "  meso sessions movement add 018f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38 37 --target-sets 3 --target-reps 12\n" +
+			"      # add movement 37 as it gets performed\n" +
+			"  meso sessions movement done 018f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38 42              # tick entry 42 off\n" +
+			"  meso sessions movement edit 018f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38 42 --movement 9  # swap entry 42 for movement 9, sets and all",
 	})
 	cmd.AddCommand(
 		newSessionMovementAddCommand(),
@@ -386,8 +390,9 @@ func newSessionMovementAddCommand() *cobra.Command {
 			"template — doing something the plan did not call for is part of what happened.\n" +
 			"Entries land in the order added. The --target flags record an intention; use\n" +
 			"`sessions set add` to log what was performed.",
-		Example: "  meso sessions movement add 018f... 37 --target-sets 3 --target-reps 12\n" +
-			"  meso sessions movement add 018f... 85 --done",
+		Example: "  meso sessions movement add 018f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38 37 --target-sets 3 --target-reps 12\n" +
+			"      # add movement 37 with a target to log sets against\n" +
+			"  meso sessions movement add 018f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38 85 --done  # record one already finished",
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			movementID, err := api.ParseID(args[1])
@@ -430,9 +435,9 @@ func newSessionMovementAddCommand() *cobra.Command {
 func newSessionMovementRemoveCommand() *cobra.Command {
 	var asJSON bool
 	cmd := &cobra.Command{
-		Use:     "rm <session-id> <entry-id>",
+		Use:     "remove <session-id> <entry-id>",
 		Short:   "Drop one entry from a session",
-		Example: "  meso sessions movement rm 018f... 42",
+		Example: "  meso sessions movement remove 018f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38 42  # drop entry 42, added by mistake",
 		Args:    cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			entryID, err := api.ParseID(args[1])
@@ -459,7 +464,7 @@ func newSessionMovementDoneCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "done <session-id> <entry-id>",
 		Short:   "Mark one entry done (shortcut for `edit --done`)",
-		Example: "  meso sessions movement done 018f... 42",
+		Example: "  meso sessions movement done 018f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38 42  # tick entry 42 off",
 		Args:    cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			entryID, err := api.ParseID(args[1])
@@ -501,9 +506,9 @@ func newSessionMovementUpdateCommand() *cobra.Command {
 		Use:        "edit <session-id> <entry-id> [flags]",
 		SuggestFor: []string{"update"},
 		Short:      "Adjust the target, check off, or swap one entry (only the flags you pass change)",
-		Example: "  meso sessions movement edit 018f... 42 --done\n" +
-			"  meso sessions movement edit 018f... 42 --target-load 105lb\n" +
-			"  meso sessions movement edit 018f... 42 --movement 9   # swap, sets carry over",
+		Example: "  meso sessions movement edit 018f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38 42 --done               # tick it off by hand\n" +
+			"  meso sessions movement edit 018f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38 42 --target-load 105lb  # change today's target\n" +
+			"  meso sessions movement edit 018f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38 42 --movement 9         # swap, sets carry over",
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			entryID, err := api.ParseID(args[1])
@@ -512,7 +517,7 @@ func newSessionMovementUpdateCommand() *cobra.Command {
 			}
 			patch := buildSessionMovementPatch(cmd, &a)
 			if len(patch) == 0 {
-				return goclikit.UsageError(fmt.Errorf("nothing to change — pass at least one field flag"))
+				return errNothingToChange(cmd)
 			}
 			client, err := newAPIClient(cmd.Context())
 			if err != nil {
@@ -571,9 +576,9 @@ func newSessionSetCommand() *cobra.Command {
 			"set — same reps, same load — falling back to the entry's target for the first,\n" +
 			"so only a set that differs needs describing. Reaching the target ticks the entry\n" +
 			"off. Entry ids come from `sessions show`.",
-		Example: "  meso sessions set add 018f... 42                        log a set like the last one\n" +
-			"  meso sessions set add 018f... 42 --reps 8 --load 100lb  log a set that differs\n" +
-			"  meso sessions set rm 018f... 42 7                       remove set 7 from entry 42",
+		Example: "  meso sessions set add 018f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38 42                        # log a set like the last one\n" +
+			"  meso sessions set add 018f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38 42 --reps 8 --load 100lb  # log a set that differs\n" +
+			"  meso sessions set remove 018f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38 42 7                   # remove set 7 from entry 42",
 	})
 	cmd.AddCommand(
 		newSessionSetAddCommand(),
@@ -610,9 +615,9 @@ func newSessionSetAddCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "add <session-id> <entry-id> [flags]",
 		Short: "Log one set, repeating the last one unless told otherwise",
-		Example: "  meso sessions set add 018f... 42                      # another like the last\n" +
-			"  meso sessions set add 018f... 42 --reps 8 --load 100lb\n" +
-			"  meso sessions set add 018f... 42 --load 85lb --kind drop",
+		Example: "  meso sessions set add 018f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38 42                         # another like the last\n" +
+			"  meso sessions set add 018f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38 42 --reps 8 --load 100lb   # one that differs\n" +
+			"  meso sessions set add 018f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38 42 --load 85lb --kind drop  # a drop set after it",
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			entryID, err := api.ParseID(args[1])
@@ -656,7 +661,7 @@ func newSessionSetUpdateCommand() *cobra.Command {
 		Use:        "edit <session-id> <entry-id> <set-id> [flags]",
 		SuggestFor: []string{"update"},
 		Short:      "Fix one logged set (only the flags you pass change)",
-		Example:    "  meso sessions set edit 018f... 42 7 --reps 6",
+		Example:    "  meso sessions set edit 018f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38 42 7 --reps 6  # correct set 7's reps",
 		Args:       cobra.ExactArgs(3),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			entryID, setID, err := parseEntryAndSetIDs(args[1], args[2])
@@ -681,7 +686,7 @@ func newSessionSetUpdateCommand() *cobra.Command {
 				patch["notes"] = v.notes
 			}
 			if len(patch) == 0 {
-				return goclikit.UsageError(fmt.Errorf("nothing to change — pass at least one field flag"))
+				return errNothingToChange(cmd)
 			}
 
 			client, err := newAPIClient(cmd.Context())
@@ -703,9 +708,9 @@ func newSessionSetUpdateCommand() *cobra.Command {
 func newSessionSetRemoveCommand() *cobra.Command {
 	var asJSON bool
 	cmd := &cobra.Command{
-		Use:     "rm <session-id> <entry-id> <set-id>",
+		Use:     "remove <session-id> <entry-id> <set-id>",
 		Short:   "Drop one logged set",
-		Example: "  meso sessions set rm 018f... 42 7",
+		Example: "  meso sessions set remove 018f3a52-8c1e-7d4b-a6f0-2e9b7c4d1a38 42 7  # drop set 7 from entry 42",
 		Args:    cobra.ExactArgs(3),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			entryID, setID, err := parseEntryAndSetIDs(args[1], args[2])
@@ -762,7 +767,8 @@ func totalSets(s api.Session) int {
 func printSessionsTable(out io.Writer, sessions []api.Session) {
 	out = terminalWriter{out}
 	if len(sessions) == 0 {
-		_, _ = fmt.Fprintln(out, "No sessions match.")
+		_, _ = fmt.Fprintln(out, "No sessions match. `meso sessions list` lists every one, and\n"+
+			"`meso sessions log` starts one.")
 		return
 	}
 	tw := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
@@ -807,7 +813,7 @@ func printSessionDetail(out io.Writer, s api.Session) {
 }
 
 // printSessionSets lists the sets under each entry that has any. Set ids have to be
-// reachable for `sessions set edit/rm`, and the per-set numbers are the actual record
+// reachable for `sessions set edit/remove`, and the per-set numbers are the actual record
 // — the entry row above only summarizes them.
 func printSessionSets(out io.Writer, s api.Session) {
 	out = terminalWriter{out}

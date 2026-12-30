@@ -32,9 +32,9 @@ func newAuthCommand() *cobra.Command {
 			"Where the CLI is pointed comes from one config file. `meso auth status`\n" +
 			"prints its path and its api, issuer and client_id, and `meso auth login\n" +
 			"<url>` fills in whatever it lacks.",
-		Example: "  meso auth login                           log this machine in\n" +
-			"  meso auth login https://meso.example.com  point at an API, then log in\n" +
-			"  meso auth status                          who is logged in, and where the token is kept",
+		Example: "  meso auth login                           # log this machine in\n" +
+			"  meso auth login https://meso.example.com  # point at an API, then log in\n" +
+			"  meso auth status                          # who is logged in, and where the token is kept",
 	})
 	cmd.AddCommand(withAPIFlag(newAuthLoginCommand()), newAuthLogoutCommand(), withAPIFlag(newAuthStatusCommand()), withAPIFlag(newAuthTokenCommand()))
 	return cmd
@@ -51,8 +51,9 @@ func newAuthLoginCommand() *cobra.Command {
 			"--client-id or this machine's short hostname. Each is printed with where it\n" +
 			"came from before the login starts, and written to the file once it succeeds.\n" +
 			"A value already in the file is never rewritten.",
-		Example: "  meso auth login\n  meso auth login https://meso.example.com\n" +
-			"  meso auth login https://meso.example.com --client-id meso-cli-laptop",
+		Example: "  meso auth login                                                     # log in to the API already set\n" +
+			"  meso auth login https://meso.example.com                            # point at an API, then log in\n" +
+			"  meso auth login https://meso.example.com --client-id meso-cli-laptop  # the same, as a named client",
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			url := apiOverride
@@ -115,7 +116,7 @@ func newAuthLogoutCommand() *cobra.Command {
 	return &cobra.Command{
 		Use:     "logout",
 		Short:   "Remove the stored token from this machine's keychain",
-		Example: "  meso auth logout",
+		Example: "  meso auth logout  # forget this machine's token",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			// Only the client id is needed to find the token, so a file that
@@ -153,7 +154,7 @@ func newAuthTokenCommand() *cobra.Command {
 		Long: "Print a valid access token to stdout, refreshing it first if it has\n" +
 			"expired. Intended for scripting, e.g. `curl -H \"Authorization: Bearer\n" +
 			"$(meso auth token)\" …`. Exits non-zero if not logged in.",
-		Example: "  meso auth token",
+		Example: "  meso auth token  # print the access token, for a request made by hand",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			deployment, err := config.Load(cmd.Context(), apiOverride)
@@ -209,8 +210,9 @@ func newAuthStatusCommand() *cobra.Command {
 		Long: "Show the api, issuer and client_id this machine uses, where each came\n" +
 			"from, the config file's path, and whether a token is stored for the client.\n" +
 			"Exits 1 when the file lacks a value or no token is stored.",
-		Example: "  meso auth status\n  meso auth status --json",
-		Args:    cobra.NoArgs,
+		Example: "  meso auth status         # who is logged in, and where the token is kept\n" +
+			"  meso auth status --json  # the same, for a script",
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			deployment, loadErr := config.Load(cmd.Context(), apiOverride)
 			if loadErr != nil && !errors.Is(loadErr, goclilogin.ErrNotConfigured) {
